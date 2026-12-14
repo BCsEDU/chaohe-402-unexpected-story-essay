@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>課堂投影簡報｜第十二課《說一則意想不到的故事》一節課引導</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --paper: #fcfbf7;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --indigo: #4338ca;
+      --indigo-soft: #eef2ff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --bad: #dc2626;
+      --bad-soft: #fef2f2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .stage-viewport {
+      position: fixed;
+      inset: 0 0 64px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .deck-frame {
+      width: 1280px;
+      height: 720px;
+      background: var(--paper);
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      overflow: hidden;
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      display: none;
+      width: 1280px;
+      height: 720px;
+      padding: 34px 48px 30px;
+      flex-direction: column;
+      background: var(--paper);
+      position: relative;
+    }
+    .slide.active { display: flex; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0.45; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 20px;
+      border-radius: 999px;
+      font-size: 19px;
+      font-weight: 900;
+      color: #fff;
+      background: var(--teal);
+    }
+    .kicker.amber { background: #b45309; }
+    .kicker.indigo { background: #4338ca; }
+    .kicker.rose { background: #be123c; }
+    .page-badge {
+      font-size: 18px;
+      font-weight: 800;
+      color: #475569;
+      background: #e2e8f0;
+      padding: 5px 16px;
+      border-radius: 999px;
+    }
+
+    h1.cover-title {
+      font-size: 56px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    h2.slide-h2 {
+      font-size: 34px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 16px;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+    .accent-teal { color: var(--teal); }
+    .accent-amber { color: var(--amber); }
+    .accent-bad { color: var(--bad); }
+    .accent-indigo { color: var(--indigo); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+    .grid-2-wide { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 22px; flex: 1; min-height: 0; }
+    .card {
+      background: #fff;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .card.teal { background: var(--teal-soft); border-color: #5eead4; }
+    .card.amber { background: var(--amber-soft); border-color: #fcd34d; }
+    .card.indigo { background: var(--indigo-soft); border-color: #a5b4fc; }
+    .card.ok { background: var(--ok-soft); border-color: #86efac; }
+    .card.bad { background: var(--bad-soft); border-color: #fca5a5; }
+
+    .comic-frame {
+      background: #fff;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      height: 100%;
+    }
+    .comic-frame img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    .stage-item {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      font-size: 21px;
+      font-weight: 700;
+      transition: all 0.2s;
+      opacity: 0.35;
+    }
+    .stage-item.revealed { opacity: 1; border-color: var(--teal); box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12); }
+    .stage-tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      margin-right: 8px;
+    }
+
+    .demo-btn {
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .demo-btn:hover { background: #f1f5f9; }
+    .demo-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .demo-btn.active-amber { background: #d97706; color: #fff; border-color: #b45309; }
+    .demo-btn.active-bad { background: #dc2626; color: #fff; border-color: #991b1b; }
+
+    .big-quote {
+      font-size: 23px;
+      line-height: 1.65;
+      font-weight: 700;
+    }
+    .hl-gold { background: #fef08a; padding: 0 4px; border-radius: 4px; font-weight: 900; }
+    .hl-red { background: #fecaca; padding: 0 4px; border-radius: 4px; font-weight: 900; color: #991b1b; }
+    .hl-teal { background: #ccfbf1; padding: 0 4px; border-radius: 4px; font-weight: 900; color: #115e59; }
+    .hl-indigo { background: #e0e7ff; padding: 0 4px; border-radius: 4px; font-weight: 900; color: #3730a3; }
+
+    /* Slide 9 完整範文賞析專用版面 */
+    .model-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .model-btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      padding: 6px 13px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-btn:hover { background: #f1f5f9; }
+    .mini-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .mini-btn.active-indigo { background: #4338ca; color: #fff; border-color: #4338ca; }
+    .mini-btn.active-amber { background: #d97706; color: #fff; border-color: #b45309; }
+
+    .model-book {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+    .model-page {
+      background: #fff;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .model-para-block { display: flex; flex-direction: column; gap: 5px; }
+    .model-para-tag {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 2px 11px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+    }
+    .model-para-tag.amber { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
+    .model-para-tag.indigo { color: #3730a3; background: #eef2ff; border-color: #a5b4fc; }
+    .model-para-text {
+      font-size: 18.5px;
+      line-height: 1.66;
+      font-weight: 700;
+      color: #0f172a;
+      text-indent: 2em;
+    }
+    .model-focus-card {
+      background: #fff;
+      border: 2.5px solid #0f766e;
+      border-radius: 18px;
+      padding: 26px 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      overflow-y: auto;
+    }
+    .model-focus-text {
+      font-size: 27px;
+      line-height: 1.75;
+      font-weight: 700;
+      color: #0f172a;
+      text-indent: 2em;
+    }
+    .model-focus-note {
+      background: #fffbeb;
+      border-left: 6px solid #f59e0b;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #92400e;
+    }
+    .model-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    /* 底部控制列含倒數計時器 */
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: #1e293b;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 12px;
+      border-top: 1px solid #334155;
+      z-index: 50;
+    }
+    .dock-group { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .dock-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #334155;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .dock-btn:hover { background: #475569; }
+    .dock-btn.primary { background: #0f766e; border-color: #14b8a6; }
+    .dock-btn.timer-active { background: #d97706; border-color: #f59e0b; }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 20px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      min-width: 78px;
+      text-align: center;
+    }
+    .timer-display.urgent { color: #f87171; border-color: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="stage-viewport">
+    <div class="deck-frame" id="deck-frame">
+
+      <!-- Slide 1: 封面與 40 分鐘作戰地圖 -->
+      <section class="slide active" data-title="1. 封面與作戰地圖">
+        <div class="slide-top">
+          <span class="kicker">四上第十二課寫作｜40 分鐘兩大關卡</span>
+          <span class="page-badge">1 / 10</span>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+          <h1 class="cover-title">《說一則意想不到的故事》</h1>
+          <p style="font-size:26px;font-weight:700;color:#475569;margin-bottom:28px;">
+            用一節課，先把《戴斗笠的地藏》拆解透徹，再寫出專屬於你的《小象大轉折》！
+          </p>
+          <div class="grid-2" style="flex:none;height:300px;">
+            <div class="card teal">
+              <div style="font-size:28px;font-weight:900;color:#0f766e;margin-bottom:10px;">🏯 第一部分（0～12 分鐘）</div>
+              <div style="font-size:22px;font-weight:700;line-height:1.6;">
+                看四格漫畫，解構本課《戴斗笠的地藏》：<br>
+                找出「<span class="hl-gold">原本結果</span>」和「<span class="hl-teal">180 度轉折</span>」差在哪！
+              </div>
+            </div>
+            <div class="card amber">
+              <div style="font-size:28px;font-weight:900;color:#b45309;margin-bottom:10px;">🐘 第二部分（12～40 分鐘）</div>
+              <div style="font-size:22px;font-weight:700;line-height:1.6;">
+                換進《小象的故事》寫作網站：<br>
+                挑一張轉折漫畫，照著 <span class="hl-teal">6 頁分步引導</span> 寫出完整故事！
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2: Part 1 解構《戴斗笠的地藏》 -->
+      <section class="slide" data-title="2. 第一部分：解構《戴斗笠的地藏》">
+        <div class="slide-top">
+          <span class="kicker">第一部分｜先讀懂本課故事</span>
+          <span class="page-badge">2 / 10</span>
+        </div>
+        <h2 class="slide-h2">看圖回想《戴斗笠的地藏》：前面發生了什麼事？</h2>
+        <div class="grid-2-wide">
+          <div class="comic-frame">
+            <img src="assets/comics/jizo-story.png" alt="戴斗笠的地藏四格漫畫">
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center;">
+            <div class="stage-item revealed" id="jizo-s1">
+              <span class="stage-tag">1. 背景</span>貧窮的老夫妻住在深山裡，除了耕作，還會做斗笠去賣。
+            </div>
+            <div class="stage-item" id="jizo-s2">
+              <span class="stage-tag">2. 起因</span>新年到了，老婆婆想嘗嘗年糕的味道，但他們沒有錢。
+            </div>
+            <div class="stage-item" id="jizo-s3">
+              <span class="stage-tag">3. 經過</span>老爺爺努力賣斗笠卻都沒賣出，用斗笠換年糕也失敗，只好失望離開。
+            </div>
+            <div style="margin-top:8px;">
+              <button type="button" class="demo-btn active" onclick="revealNextJizo()">👉 點一下揭曉下一幕</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: Part 1 180度大轉彎開關 -->
+      <section class="slide" data-title="3. 180度大轉彎開關">
+        <div class="slide-top">
+          <span class="kicker indigo">第一部分｜本課最強寫作武器</span>
+          <span class="page-badge">3 / 10</span>
+        </div>
+        <h2 class="slide-h2">故事有沒有「轉折」，結局竟然差這麼多！</h2>
+        <div style="display:flex;gap:12px;margin-bottom:16px;">
+          <button type="button" class="demo-btn" id="sl-btn-orig" onclick="setSlideBranch('orig')">😢 沒有轉折（原本結果）</button>
+          <button type="button" class="demo-btn active-amber" id="sl-btn-twist" onclick="setSlideBranch('twist')">⚡ 加入轉折事件（180 度大轉彎）</button>
+        </div>
+        <div id="sl-branch-view" class="card amber" style="flex:1;justify-content:flex-start;gap:14px;"></div>
+      </section>
+
+      <!-- Slide 4: Part 2 進到小象前半段與左右對照 -->
+      <section class="slide" data-title="4. 第二部分：小象故事前半段">
+        <div class="slide-top">
+          <span class="kicker amber">第二部分｜學習單左右大對照</span>
+          <span class="page-badge">4 / 10</span>
+        </div>
+        <h2 class="slide-h2">換我們寫《小象的故事》：牠為什麼被拒絕？</h2>
+        <div class="grid-2-wide">
+          <div class="comic-frame">
+            <img src="assets/comics/elephant-reject.png" alt="小象三次被拒絕漫畫">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;justify-content:center;">
+            <div class="card" style="padding:14px 16px;">
+              <div style="font-size:20px;font-weight:900;color:#0f766e;">🐰 首先，遇到兔子（體型太大）</div>
+              <div style="font-size:19px;font-weight:700;">無法進到兔子洞跟兔子一起玩。</div>
+            </div>
+            <div class="card" style="padding:14px 16px;">
+              <div style="font-size:20px;font-weight:900;color:#0f766e;">🐵 接著，遇到猴子（動作不夠靈巧）</div>
+              <div style="font-size:19px;font-weight:700;">無法跟猴子一樣在樹上跳躍。</div>
+            </div>
+            <div class="card" style="padding:14px 16px;">
+              <div style="font-size:20px;font-weight:900;color:#0f766e;">🐸 最後，遇到青蛙（體重太重）</div>
+              <div style="font-size:19px;font-weight:700;">無法跟青蛙一起站在荷葉上唱歌。</div>
+            </div>
+            <div class="card bad" style="padding:12px 16px;">
+              <div style="font-size:20px;font-weight:900;color:#991b1b;">😔 原本結果：依舊孤孤單單的生活（等你的轉折來救牠！）</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: 寫作技巧 1 讓對話生動 -->
+      <section class="slide" data-title="5. 寫作技巧 1：讓對話生動">
+        <div class="slide-top">
+          <span class="kicker rose">寫作技巧 1｜讓角色活起來</span>
+          <span class="page-badge">5 / 10</span>
+        </div>
+        <h2 class="slide-h2">不要只寫「對牠說」！加上表情動作＋變換「誰說的」位置</h2>
+        <div style="display:flex;gap:12px;margin-bottom:14px;">
+          <button type="button" class="demo-btn active-bad" id="sl-robot-btn-bad" onclick="toggleRobotDemo('bad')">😐 普通寫法（全部都寫說）</button>
+          <button type="button" class="demo-btn" id="sl-robot-btn-ok" onclick="toggleRobotDemo('ok')">✅ 升級寫法（動作表情＋前中後標點）</button>
+        </div>
+        <div id="sl-robot-stage" class="card bad" style="flex:1;justify-content:center;"></div>
+      </section>
+
+      <!-- Slide 6: 寫作技巧 2 把缺點變優點 -->
+      <section class="slide" data-title="6. 寫作技巧 2：把缺點變優點">
+        <div class="slide-top">
+          <span class="kicker rose">寫作技巧 2｜讓轉折更有說服力</span>
+          <span class="page-badge">6 / 10</span>
+        </div>
+        <h2 class="slide-h2">想一想：「小象買大蛋糕請大家」為什麼比較沒共鳴？</h2>
+        <div style="display:flex;gap:12px;margin-bottom:14px;">
+          <button type="button" class="demo-btn" onclick="showFakeTrap(false)">🍰 寫法 A：小象買大蛋糕請大家吃</button>
+          <button type="button" class="demo-btn active" onclick="showFakeTrap(true)">⚡ 寫法 B：把被嫌棄的缺點變成優點！</button>
+        </div>
+        <div id="sl-trap-box" class="card ok" style="flex:1;justify-content:center;"></div>
+      </section>
+
+      <!-- Slide 7: 多版本漫畫故事圖靈感劇場 -->
+      <section class="slide" data-title="7. 多版本轉折漫畫靈感劇場">
+        <div class="slide-top">
+          <span class="kicker indigo">防撞稿靈感庫｜挑一張你最想寫的漫畫</span>
+          <span class="page-badge">7 / 10</span>
+        </div>
+        <h2 class="slide-h2">四種超能力轉折漫畫＋自創神編劇（全班不撞稿！）</h2>
+        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+          <button type="button" class="demo-btn active" id="sl-ver-A" onclick="switchSlideComic('A')">🐯 A 猛虎來襲</button>
+          <button type="button" class="demo-btn" id="sl-ver-B" onclick="switchSlideComic('B')">🔥 B 森林大火</button>
+          <button type="button" class="demo-btn" id="sl-ver-C" onclick="switchSlideComic('C')">🪨 C 巨石擋路</button>
+          <button type="button" class="demo-btn" id="sl-ver-D" onclick="switchSlideComic('D')">🌊 D 河水暴漲</button>
+          <button type="button" class="demo-btn" id="sl-ver-E" onclick="switchSlideComic('E')">✨ E 自創編劇</button>
+        </div>
+        <div class="grid-2-wide">
+          <div class="comic-frame" id="sl-comic-wrap">
+            <img src="assets/comics/twist-tiger.png" alt="轉折漫畫">
+          </div>
+          <div class="card amber" id="sl-comic-desc"></div>
+        </div>
+      </section>
+
+      <!-- Slide 8: 寫作技巧 3 轉折三步驟 -->
+      <section class="slide" data-title="8. 寫作技巧 3：轉折三步驟">
+        <div class="slide-top">
+          <span class="kicker rose">寫作技巧 3｜讓轉折緊湊刺激</span>
+          <span class="page-badge">8 / 10</span>
+        </div>
+        <h2 class="slide-h2">轉折不要只寫短短一行！照這「三步驟」寫得像演電影</h2>
+        <div class="grid-2">
+          <div class="card bad" style="justify-content:flex-start;gap:14px;">
+            <div style="font-size:26px;font-weight:900;color:#991b1b;">😐 一行帶過版（太快結束了）</div>
+            <p class="big-quote">「後來老虎來了，小象把老虎趕走，大家很感謝牠。」</p>
+            <div style="font-size:20px;color:#7f1d1d;font-weight:700;">
+              👉 讀者還沒開始緊張就結束了！看不到動作，也聽不到角色講話！
+            </div>
+          </div>
+          <div class="card ok" style="justify-content:flex-start;gap:12px;">
+            <div style="font-size:26px;font-weight:900;color:#14532d;">✅ 轉折三步驟寫法</div>
+            <div style="background:#fff;padding:10px 14px;border-radius:10px;font-size:20px;font-weight:700;">
+              <b style="color:#b45309;">1. 危機出現：</b>老虎虎視眈眈尋找獵物，動物們驚呼：「救命啊！」
+            </div>
+            <div style="background:#fff;padding:10px 14px;border-radius:10px;font-size:20px;font-weight:700;">
+              <b style="color:#0f766e;">2. 小象出手：</b>套用「不但…反而…」，寫出 <b>2 個動作</b>（怒吼、甩鼻子揮趕）＋ <b>1 句話</b>！
+            </div>
+            <div style="background:#fff;padding:10px 14px;border-radius:10px;font-size:20px;font-weight:700;">
+              <b style="color:#4338ca;">3. 危機解除：</b>老虎沒有招架之力，狼狽的逃走了。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 9: 完整範文故事賞析 -->
+      <section class="slide" data-title="9. 完整範文故事賞析">
+        <div class="slide-top">
+          <span class="kicker">完整範文賞析｜看四段怎麼串成好故事</span>
+          <span class="page-badge">9 / 10</span>
+        </div>
+        <h2 class="slide-h2" id="sl-model-heading" style="margin-bottom:10px;font-size:30px;">完整範文：《森林大英雄》</h2>
+        <div class="model-toolbar">
+          <div class="model-btn-group">
+            <button type="button" class="mini-btn active" id="sl-mver-A" onclick="setModelVersion('A')">🐯 A 猛虎來襲</button>
+            <button type="button" class="mini-btn" id="sl-mver-B" onclick="setModelVersion('B')">🔥 B 森林大火</button>
+            <button type="button" class="mini-btn" id="sl-mver-C" onclick="setModelVersion('C')">🪨 C 巨石擋路</button>
+            <button type="button" class="mini-btn" id="sl-mver-D" onclick="setModelVersion('D')">🌊 D 河水暴漲</button>
+          </div>
+          <div class="model-btn-group">
+            <button type="button" class="mini-btn active-indigo" id="sl-mfocus-all" onclick="setModelFocus('all')">📖 全篇</button>
+            <button type="button" class="mini-btn" id="sl-mfocus-1" onclick="setModelFocus('1')">第 1 段</button>
+            <button type="button" class="mini-btn" id="sl-mfocus-2" onclick="setModelFocus('2')">第 2 段</button>
+            <button type="button" class="mini-btn" id="sl-mfocus-3" onclick="setModelFocus('3')">第 3 段</button>
+            <button type="button" class="mini-btn" id="sl-mfocus-4" onclick="setModelFocus('4')">第 4 段</button>
+            <button type="button" class="mini-btn active-amber" id="sl-mhl-btn" onclick="toggleModelHighlight()">🖍️ 亮點：開</button>
+          </div>
+        </div>
+        <div id="sl-model-stage" style="flex:1;display:flex;flex-direction:column;min-height:0;"></div>
+        <div class="model-legend" id="sl-model-legend"></div>
+      </section>
+
+      <!-- Slide 10: 進網站分頁寫作 -->
+      <section class="slide" data-title="10. 進網站分頁寫作">
+        <div class="slide-top">
+          <span class="kicker">最後一步｜開啟 6 頁寫作網站</span>
+          <span class="page-badge">10 / 10</span>
+        </div>
+        <h2 class="slide-h2">打開寫作網站後，一頁一頁寫出你自己的故事！</h2>
+        <div class="grid-2">
+          <div class="card teal" style="justify-content:space-around;">
+            <div style="font-size:22px;font-weight:800;">1️⃣ 選座號，完成第 1 頁《戴斗笠的地藏》</div>
+            <div style="font-size:22px;font-weight:800;">2️⃣ 第 2 頁挑好轉折漫畫，幫故事<span class="hl-gold">取一個好題目</span></div>
+            <div style="font-size:22px;font-weight:800;">3️⃣ 第 3～5 頁自己寫下每段內容（有需要再點開靈感小幫手）</div>
+            <div style="font-size:22px;font-weight:800;">4️⃣ 第 6 頁按「<span class="hl-teal">檢查我的故事</span>」並「預覽整篇故事」完成作品！</div>
+          </div>
+          <div class="card amber" style="text-align:center;gap:18px;">
+            <div style="font-size:28px;font-weight:900;color:#92400e;">🎯 四項作品檢查重點</div>
+            <div style="font-size:21px;font-weight:700;text-align:left;line-height:1.8;">
+              ✅ 題目＋四段完整，故事有頭有尾<br>
+              ✅ 多用表情動作＋「」對話標點正確<br>
+              ✅ 把被嫌棄的身體缺點變成救人優點<br>
+              ✅ 轉折照三步驟寫充實，融入課文句型
+            </div>
+            <a href="index.html" style="display:inline-block;padding:16px 28px;border-radius:14px;background:#0f766e;color:#fff;font-size:24px;font-weight:900;text-decoration:none;box-shadow:0 6px 16px rgba(15,118,110,0.3);">
+              🚀 前往學生寫作網站
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- 底部控制台（內建課堂計時器） -->
+  <div class="dock">
+    <div class="dock-group">
+      <button type="button" class="dock-btn" onclick="prevSlide()">◀ 上一頁</button>
+      <span id="dock-title" style="font-weight:800;font-size:15px;min-width:210px;color:#e2e8f0;">1. 封面與作戰地圖</span>
+      <button type="button" class="dock-btn primary" onclick="nextSlide()">下一頁 ▶</button>
+    </div>
+
+    <div class="dock-group">
+      <span style="font-size:13px;color:#94a3b8;font-weight:800;">⏱️ 課堂倒數：</span>
+      <span class="timer-display" id="timer-display">00:00</span>
+      <button type="button" class="dock-btn" onclick="startTimer(120)">2分</button>
+      <button type="button" class="dock-btn" onclick="startTimer(180)">3分</button>
+      <button type="button" class="dock-btn" onclick="startTimer(300)">5分</button>
+      <button type="button" class="dock-btn" onclick="startTimer(600)">10分</button>
+      <button type="button" class="dock-btn" onclick="stopTimer()">歸零</button>
+    </div>
+
+    <div class="dock-group">
+      <a href="index.html" class="dock-btn primary">📝 寫作頁</a>
+      <a href="teacher.html" class="dock-btn">👨‍🏫 教師後台</a>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script>
+    const CFG = window.UNEXPECTED_CONFIG;
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let curIdx = 0;
+    let jizoStep = 1;
+    let countdownSec = 0;
+    let timerInterval = null;
+
+    function fitDeck() {
+      const vw = window.innerWidth - 24;
+      const vh = window.innerHeight - 64 - 24;
+      const scale = Math.min(vw / 1280, vh / 720, 1.4);
+      document.getElementById("deck-frame").style.transform = `scale(${scale})`;
+    }
+    window.addEventListener("resize", fitDeck);
+    fitDeck();
+
+    function showSlide(idx) {
+      curIdx = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle("active", i === curIdx));
+      document.getElementById("dock-title").textContent = slides[curIdx].dataset.title || `${curIdx + 1}/${slides.length}`;
+    }
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // Slide 2 揭曉
+    function revealNextJizo() {
+      jizoStep = jizoStep >= 3 ? 1 : jizoStep + 1;
+      document.getElementById("jizo-s1").classList.toggle("revealed", jizoStep >= 1);
+      document.getElementById("jizo-s2").classList.toggle("revealed", jizoStep >= 2);
+      document.getElementById("jizo-s3").classList.toggle("revealed", jizoStep >= 3);
+    }
+
+    // Slide 3 大轉彎切換
+    function setSlideBranch(mode) {
+      document.getElementById("sl-btn-orig").className = "demo-btn" + (mode === "orig" ? " active-bad" : "");
+      document.getElementById("sl-btn-twist").className = "demo-btn" + (mode === "twist" ? " active-amber" : "");
+      const box = document.getElementById("sl-branch-view");
+      if (mode === "orig") {
+        box.className = "card bad";
+        box.innerHTML = `
+          <div style="font-size:28px;font-weight:900;color:#991b1b;">😢 如果沒有發生任何意外插曲：</div>
+          <div style="background:#fff;padding:18px 22px;border-radius:14px;font-size:26px;font-weight:800;">
+            原本結果：老婆婆吃不到心心念念的年糕。
+          </div>
+          <div style="font-size:22px;font-weight:700;color:#7f1d1d;">
+            👉 故事就這樣平平淡淡、苦哈哈的結束了！讀者會覺得好可惜、沒意思。
+          </div>
+        `;
+      } else {
+        box.className = "card amber";
+        box.innerHTML = `
+          <div style="font-size:28px;font-weight:900;color:#92400e;">⚡ 神奇轉折（回家路上發現積滿白雪的地藏菩薩）：</div>
+          <div style="background:#fff;padding:16px 20px;border-radius:14px;font-size:24px;font-weight:800;">
+            老爺爺替地藏菩薩戴上自己沒賣出的斗笠，最後一尊還把自己的頭巾圍上去！
+          </div>
+          <div style="background:#dcfce7;padding:16px 20px;border-radius:14px;font-size:24px;font-weight:800;color:#14532d;">
+            🌟 轉折的結果：半夜老夫妻被歌聲驚醒，屋外滿滿白米、青菜、魚和年糕，過了最豐盛的新年！
+          </div>
+        `;
+      }
+    }
+
+    // Slide 5 告別機器人對話切換
+    function toggleRobotDemo(mode) {
+      document.getElementById("sl-robot-btn-bad").className = "demo-btn" + (mode === "bad" ? " active-bad" : "");
+      document.getElementById("sl-robot-btn-ok").className = "demo-btn" + (mode === "ok" ? " active" : "");
+      const box = document.getElementById("sl-robot-stage");
+      if (mode === "bad") {
+        box.className = "card bad";
+        box.innerHTML = `
+          <div class="big-quote">
+            兔子<span class="hl-red">對牠說</span>：「你的體型太大，無法進兔子洞。<span class="hl-red">我不想跟你當朋友。</span>」<br>
+            猴子<span class="hl-red">對牠說</span>：「你的動作不夠靈巧，無法在樹上跳躍。<span class="hl-red">我不想跟你當朋友。</span>」<br>
+            青蛙<span class="hl-red">對牠說</span>：「你的體重太重，無法站在荷葉上唱歌。<span class="hl-red">我不想跟你當朋友。</span>」
+          </div>
+          <div style="margin-top:14px;font-size:21px;font-weight:900;color:#991b1b;">⚠️ 一模一樣像複製貼上！沒有動作、沒有語氣變化！</div>
+        `;
+      } else {
+        box.className = "card ok";
+        box.innerHTML = `
+          <div class="big-quote">
+            兔子<span class="hl-teal">縮回洞口搖搖頭喊</span>：「你的體型太大，無法進到兔子洞跟我玩。你會把家擠破啦！」<br>
+            「你的動作不夠靈巧，無法在樹上跳躍。」猴子<span class="hl-teal">倒掛在樹枝上笑著嚷</span>，「樹枝會被壓斷的！」<br>
+            「你的體重太重，無法站荷葉唱歌。」青蛙<span class="hl-teal">急忙跳開荷葉嘀咕</span>。
+          </div>
+          <div style="margin-top:14px;font-size:21px;font-weight:900;color:#14532d;">✅ 換成動作＋語氣詞，還變換了「先寫誰說：」「中間寫誰說，」「最後寫誰說。」！</div>
+        `;
+      }
+    }
+
+    // Slide 6 假轉折測試
+    function showFakeTrap(isReal) {
+      const box = document.getElementById("sl-trap-box");
+      if (!isReal) {
+        box.className = "card bad";
+        box.innerHTML = `
+          <div style="font-size:28px;font-weight:900;color:#991b1b;margin-bottom:10px;">⚠️ 這樣的轉折比較可惜喔！</div>
+          <p class="big-quote">「後來小象買了一個大蛋糕請大家吃，大家就開心和牠當朋友了。」</p>
+          <div style="font-size:22px;font-weight:700;color:#7f1d1d;margin-top:14px;">
+            ❓ 為什麼？因為請吃蛋糕跟前面被嫌棄的「體型太大、體重太重」沒有關係！寫出用身體特點幫忙，才會真正令人驚呼「太厲害了」！
+          </div>
+        `;
+      } else {
+        box.className = "card ok";
+        box.innerHTML = `
+          <div style="font-size:28px;font-weight:900;color:#14532d;margin-bottom:10px;">⚡ 精彩轉折公式：把缺點變成優點！</div>
+          <div class="big-quote">
+            🐘 體型太大 ➔ 變成最威風的<span class="hl-teal">保鑣／大橋樑</span><br>
+            💪 體重太重 ➔ 變成推開巨石的<span class="hl-teal">大力士</span><br>
+            🌊 長長鼻子 ➔ 變成吸湖水滅火的<span class="hl-teal">森林消防車</span>
+          </div>
+          <div style="font-size:21px;font-weight:900;color:#4338ca;margin-top:14px;">
+            💡 套進第 12 課句型：「原本被嫌棄的＿＿，不但不是缺點，反而成了救命的法寶！」
+          </div>
+        `;
+      }
+    }
+
+    // Slide 7 多版本漫畫切換
+    function switchSlideComic(verId) {
+      ["A", "B", "C", "D", "E"].forEach((id) => {
+        document.getElementById(`sl-ver-${id}`).className = "demo-btn" + (id === verId ? " active" : "");
+      });
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === verId) || CFG.TWIST_VERSIONS[0];
+      const wrap = document.getElementById("sl-comic-wrap");
+      if (ver.comicImage) {
+        wrap.innerHTML = `<img src="${ver.comicImage}" alt="${ver.name}">`;
+      } else {
+        wrap.innerHTML = `
+          <div style="padding:28px;text-align:center;font-size:26px;font-weight:900;color:#581c87;line-height:1.7;">
+            ✨ 自創神編劇盲盒 ✨<br>
+            ・樹頂高處的救命果實摘不到？<br>
+            ・暴風雨吹倒大樹壓住村口？<br>
+            ・只要用到小象的身體優勢，全班獨一無二！
+          </div>
+        `;
+      }
+      document.getElementById("sl-comic-desc").innerHTML = `
+        <div style="font-size:26px;font-weight:900;color:#92400e;margin-bottom:10px;">${ver.name}</div>
+        <div style="font-size:21px;font-weight:700;line-height:1.65;margin-bottom:14px;">${ver.summary}</div>
+        <div style="background:#fff;padding:12px 14px;border-radius:10px;font-size:19px;font-weight:800;color:#0f766e;">
+          💡 建議題目：${ver.titleHint}
+        </div>
+      `;
+    }
+
+    // 內建倒數計時器
+    function renderTimer() {
+      const mm = String(Math.floor(countdownSec / 60)).padStart(2, "0");
+      const ss = String(countdownSec % 60).padStart(2, "0");
+      const el = document.getElementById("timer-display");
+      el.textContent = `${mm}:${ss}`;
+      el.classList.toggle("urgent", countdownSec > 0 && countdownSec <= 15);
+    }
+    function startTimer(secs) {
+      clearInterval(timerInterval);
+      countdownSec = secs;
+      renderTimer();
+      timerInterval = setInterval(() => {
+        if (countdownSec > 0) {
+          countdownSec--;
+          renderTimer();
+        } else {
+          clearInterval(timerInterval);
+        }
+      }, 1000);
+    }
+    function stopTimer() {
+      clearInterval(timerInterval);
+      countdownSec = 0;
+      renderTimer();
+    }
+
+    // Slide 9 完整範文故事賞析
+    const MODEL_P1_HTML =
+      '<span class="hl-indigo">森林裡</span>有一隻孤單的小象，牠平常總是<span class="hl-teal">獨自到湖邊玩水</span>，或在草地上無聊的走來走去。小象<span class="hl-gold">好想結交新朋友</span>，於是這天牠鼓起勇氣，出發去問森林裡的動物們。';
+
+    const MODEL_P2_HTML =
+      '<span class="hl-indigo">首先，</span>小象遇見了兔子。兔子<span class="hl-teal">縮回洞口搖搖頭喊</span>：「你的體型太大，無法進到兔子洞跟我玩，家會被你擠破啦！」<span class="hl-indigo">接著，</span>小象遇見了猴子。「你的動作不夠靈巧，無法跟我一樣在樹上跳躍。」猴子<span class="hl-teal">倒掛在樹枝上笑著嚷</span>，「樹枝會被你壓斷的！」<span class="hl-indigo">最後，</span>小象遇見了青蛙。「你的體重太重，和我一起站在荷葉上唱歌會沉下去的！」青蛙<span class="hl-teal">急忙跳開荷葉嘀咕</span>。<span class="hl-indigo">接連被拒絕的小象只好失落的低下頭，繼續孤單過日子。</span>';
+
+    const MODEL_NOTES = {
+      1: "💡 寫法重點：先交代「誰、在哪裡、平常做什麼」，再寫小象想交朋友的「起因」。",
+      2: "💡 寫法重點：用「首先、接著、最後」串起三隻動物，加上表情動作並變換「先寫誰說／中間寫誰說／最後寫誰說」，最後補上孤單的「原本結果」。",
+      3: "💡 寫法重點：照「1. 危機出現 ➜ 2. 小象用身體優點出手＋1 句喊話 ➜ 3. 危機解除」三步驟寫，讓情節緊張又精彩！",
+      4: "💡 寫法重點：用「經過這件事……」收尾，加上第 12 課「不但……反而……」結尾回扣句和大家的感謝話，前後呼應！"
+    };
+
+    const MODEL_STORIES = {
+      A: {
+        title: "森林大英雄",
+        powerId: "size",
+        p3: '<span class="hl-indigo">後來有一天，</span>森林裡突然衝出一隻兇猛的老虎，兔子、猴子和青蛙嚇得四處逃竄。小象看見大家有危險，<span class="hl-gold">不但沒有躲起來，反而立刻邁開步子，張開龐大的身體擋在朋友前面。</span>牠先<span class="hl-teal">用力跺腳發出巨響</span>，接著<span class="hl-teal">甩動長鼻子大喊：「不准欺負我的朋友！」</span>最後老虎嚇得夾著尾巴逃走，大家都平安無事。',
+        p4: '<span class="hl-indigo">經過這件事，</span>動物們對小象完全改觀。<span class="hl-gold">沒想到，小象原本被嫌棄的龐大體型，不但不是缺點，反而成了保護大家的大優點！</span>牠們<span class="hl-teal">圍著小象歡呼：「謝謝你救了大家，你就是我們心中最棒的大英雄！」</span><span class="hl-indigo">從此，森林裡充滿了歡笑聲。</span>'
+      },
+      B: {
+        title: "小象消防員",
+        powerId: "trunk",
+        p3: '<span class="hl-indigo">後來有一天，</span>乾燥的森林突然燃起熊熊大火，濃煙越滾越大，兔子、猴子和青蛙急得不知所措。小象<span class="hl-gold">不但沒有慌張逃跑，反而立刻運用長長的鼻子跑到湖邊幫忙。</span>牠先<span class="hl-teal">深吸一口氣將鼻子吸滿清水</span>，接著<span class="hl-teal">衝回火場用力噴出像瀑布一樣的水柱，大喊：「快退後，交給我吧！」</span>最後大火終於被完全撲滅了。',
+        p4: '<span class="hl-indigo">經過這件事，</span>動物們對小象完全改觀。<span class="hl-gold">大家原本不看好的長鼻子與大身軀，不但一點都不笨重，反而在危急時刻派上大用場！</span>牠們<span class="hl-teal">圍著小象拍手大喊：「謝謝你撲滅大火，我們都很願意當你的好朋友！」</span><span class="hl-indigo">從此，森林裡充滿了歡笑聲。</span>'
+      },
+      C: {
+        title: "大力士小象",
+        powerId: "weight",
+        p3: '<span class="hl-indigo">後來有一天，</span>山坡轟隆一聲滾下大巨石，正好堵住回家的路口，小動物們怎麼推都推不動。身材高大的小象<span class="hl-gold">不但沒有放棄，反而穩穩踩住地面上前幫忙。</span>牠先<span class="hl-teal">用厚實的身體頂住巨石</span>，接著<span class="hl-teal">使出全身力氣把鼻子捲起來用力一推，大喊：「一、二、三，推開了！」</span>最後巨石滾到路旁，小路終於暢通了。',
+        p4: '<span class="hl-indigo">經過這件事，</span>動物們對小象完全改觀。<span class="hl-gold">平時總是讓人嫌重的體重和大力氣，不但沒有幫倒忙，反而成了救命的大法寶！</span>牠們<span class="hl-teal">圍著小象開心的說：「不管外形長怎樣，你都是我們最可靠的好朋友！」</span><span class="hl-indigo">從此，森林裡充滿了歡笑聲。</span>'
+      },
+      D: {
+        title: "會走路的大橋樑",
+        powerId: "size",
+        p3: '<span class="hl-indigo">後來有一天，</span>下完大雨後河水突然暴漲，把唯一的木橋沖斷了，大家站在岸邊急得哭了起來。體型高大又穩重的小象<span class="hl-gold">不但沒有退縮，反而主動踏進水裡變成一座大橋樑。</span>牠先<span class="hl-teal">在河中穩穩站定腳步</span>，接著<span class="hl-teal">伸出長鼻子把三個小夥伴背上背，微笑喊道：「抓穩囉，我們出發！」</span>最後小象一步步把大家都平安送到對岸。',
+        p4: '<span class="hl-indigo">經過這件事，</span>動物們對小象完全改觀。<span class="hl-gold">沒想到，小象原本被嫌棄的龐大體型，不但不是缺點，反而成了保護大家的大優點！</span>牠們<span class="hl-teal">抱著小象微笑道謝：「謝謝你當我們的大橋樑，以後我們天天一起玩吧！」</span><span class="hl-indigo">從此，森林裡充滿了歡笑聲。</span>'
+      }
+    };
+
+    let curModelVer = "A";
+    let curModelFocus = "all";
+    let showModelHl = true;
+
+    function stripTags(html) {
+      return String(html || "").replace(/<[^>]+>/g, "");
+    }
+    function formatModelHtml(html) {
+      return showModelHl ? html : stripTags(html);
+    }
+    function setModelVersion(verId) {
+      curModelVer = verId;
+      renderModelSlide();
+    }
+    function setModelFocus(focusKey) {
+      curModelFocus = focusKey;
+      renderModelSlide();
+    }
+    function toggleModelHighlight() {
+      showModelHl = !showModelHl;
+      renderModelSlide();
+    }
+    function renderModelSlide() {
+      const s = MODEL_STORIES[curModelVer] || MODEL_STORIES.A;
+      ["A", "B", "C", "D"].forEach((id) => {
+        document.getElementById(`sl-mver-${id}`).className = "mini-btn" + (id === curModelVer ? " active" : "");
+      });
+      ["all", "1", "2", "3", "4"].forEach((k) => {
+        document.getElementById(`sl-mfocus-${k}`).className = "mini-btn" + (k === curModelFocus ? " active-indigo" : "");
+      });
+      const hlBtn = document.getElementById("sl-mhl-btn");
+      hlBtn.className = "mini-btn" + (showModelHl ? " active-amber" : "");
+      hlBtn.textContent = showModelHl ? "🖍️ 亮點：開" : "🖍️ 亮點：關";
+
+      document.getElementById("sl-model-heading").textContent = `完整範文：《${s.title}》`;
+
+      const paras = [
+        { key: "1", tag: "第 1 段｜背景與起因", cls: "", html: MODEL_P1_HTML },
+        { key: "2", tag: "第 2 段｜經過（三次被拒）與原本結果", cls: "", html: MODEL_P2_HTML },
+        { key: "3", tag: "第 3 段｜轉折（三步驟救大家）", cls: "amber", html: s.p3 },
+        { key: "4", tag: "第 4 段｜轉折的結果", cls: "indigo", html: s.p4 }
+      ];
+
+      const stage = document.getElementById("sl-model-stage");
+      if (curModelFocus === "all") {
+        stage.innerHTML = `
+          <div class="model-book">
+            <div class="model-page">
+              ${paras.slice(0, 2).map((p) => `
+                <div class="model-para-block">
+                  <span class="model-para-tag ${p.cls}">${p.tag}</span>
+                  <div class="model-para-text">${formatModelHtml(p.html)}</div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="model-page">
+              ${paras.slice(2, 4).map((p) => `
+                <div class="model-para-block">
+                  <span class="model-para-tag ${p.cls}">${p.tag}</span>
+                  <div class="model-para-text">${formatModelHtml(p.html)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        const p = paras.find((x) => x.key === curModelFocus) || paras[0];
+        stage.innerHTML = `
+          <div class="model-focus-card">
+            <span class="model-para-tag ${p.cls}" style="font-size:18px;padding:4px 16px;">${p.tag}</span>
+            <div class="model-focus-text">${formatModelHtml(p.html)}</div>
+            <div class="model-focus-note">${MODEL_NOTES[p.key]}</div>
+          </div>
+        `;
+      }
+
+      const totalChars = [MODEL_P1_HTML, MODEL_P2_HTML, s.p3, s.p4]
+        .map((h) => stripTags(h).replace(/\s+/g, "").length)
+        .reduce((a, b) => a + b, 0);
+
+      document.getElementById("sl-model-legend").innerHTML = showModelHl
+        ? `<span>亮點圖例：<span class="hl-indigo">結構開頭／收尾</span>　<span class="hl-teal">表情動作＋對話</span>　<span class="hl-gold">不但…反而…＆身體優點</span></span><span>全篇共 ${totalChars} 字（點擊上方段次可放大單段）</span>`
+        : `<span>全班一起唸唸看這篇故事的節奏順不順！</span><span>全篇共 ${totalChars} 字（點擊上方段次可放大單段）</span>`;
+    }
+
+    setSlideBranch("twist");
+    toggleRobotDemo("bad");
+    showFakeTrap(true);
+    switchSlideComic("A");
+    renderModelSlide();
+  </script>
+</body>
+</html>

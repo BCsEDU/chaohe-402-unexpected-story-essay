@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <title>第十二課《說一則意想不到的故事》故事創作平台</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: #f0fdfa;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --indigo: #4338ca;
+      --indigo-soft: #eef2ff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 10px 12px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    button { font-family: inherit; touch-action: manipulation; }
+
+    .app-shell {
+      max-width: 1040px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 14px 18px 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    /* 精簡單列頂部控制列（iPad 黃金首屏） */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-brand h1 {
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: #0f172a;
+      letter-spacing: 0.2px;
+    }
+    .status-pill {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #065f46;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .status-pill.local { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .seat-select {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #94a3b8;
+      font-size: 1rem;
+      font-weight: 900;
+      background: #fff;
+      color: #0f172a;
+    }
+    .meta-pill {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #475569;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .mini-btn {
+      min-height: 44px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mini-btn:hover { background: #f1f5f9; }
+    .mini-btn.highlight { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .mini-btn.icon-only { padding: 6px 11px; }
+
+    /* 單列 6 頁觸控導覽列 */
+    .pager-nav {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .pager-step {
+      min-height: 48px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 7px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.14s;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .pager-step:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .pager-step.active {
+      background: var(--primary);
+      border-color: var(--primary-dark);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
+    }
+    .pager-step.done:not(.active) {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .pager-num { font-size: 0.72rem; font-weight: 900; opacity: 0.88; }
+    .pager-lbl { font-size: 0.84rem; font-weight: 900; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 頁面標題與靜默語音鈕 */
+    .page-title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .page-title-bar h2 { font-size: 1.24rem; font-weight: 900; color: #0f172a; }
+
+    .sup-only { display: none !important; }
+    body.sup-active .sup-only { display: block !important; }
+    body.sup-active .sup-audio-btn { display: inline-flex !important; }
+    .sup-audio-btn {
+      display: none !important;
+      align-items: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1.5px solid #0ea5e9;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .sup-audio-btn.speaking { background: #0284c7; color: #fff; }
+
+    /* iPad 橫式左右雙欄配置（>=820px 左看圖卡＋右專注打字） */
+    .ipad-split {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 820px) {
+      .ipad-split {
+        display: grid;
+        grid-template-columns: 38% 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .split-left {
+        position: sticky;
+        top: 12px;
+      }
+    }
+
+    /* 卡片與輸入框（18px 防 Safari 自動放大） */
+    .card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .card.warm { background: #fffdf7; border-color: #fcd34d; }
+    .card.white { background: #ffffff; }
+    .card:last-child { margin-bottom: 0; }
+
+    .field-label {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .guide-text {
+      font-size: 0.93rem;
+      color: #334155;
+      font-weight: 700;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+    .jizo-ref {
+      font-size: 0.84rem;
+      color: #4338ca;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      font-weight: 800;
+      line-height: 1.55;
+    }
+
+    .comic-box {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .comic-img-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      cursor: zoom-in;
+    }
+    .comic-img-wrap img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      display: block;
+    }
+    .comic-zoom-hint {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(15, 23, 42, 0.74);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .text-input, .story-textarea {
+      width: 100%;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 18px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #fff;
+      line-height: 1.75;
+    }
+    .text-input:focus, .story-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    .story-textarea { min-height: 185px; resize: vertical; }
+    .textarea-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      font-size: 0.85rem;
+      color: #64748b;
+      font-weight: 800;
+      gap: 8px;
+    }
+
+    /* 觸控工具列＋靈感抽屜觸發鈕 */
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .helper-trigger-btn {
+      min-height: 44px;
+      padding: 8px 15px;
+      border-radius: 12px;
+      border: 1.5px solid #14b8a6;
+      background: #f0fdfa;
+      color: #0f766e;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .helper-trigger-btn:hover { background: #ccfbf1; }
+    .helper-trigger-btn.amber {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #92400e;
+    }
+    .helper-trigger-btn.amber:hover { background: #fef3c7; }
+    .helper-trigger-btn.indigo {
+      border-color: #818cf8;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+    .helper-trigger-btn.indigo:hover { background: #e0e7ff; }
+
+    /* Part 1 卡片與轉折開關 */
+    .stage-row {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 9px;
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+    .stage-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 900;
+      margin-right: 7px;
+    }
+    .branch-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .branch-btn {
+      min-height: 42px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .branch-btn.active-orig { background: #334155; color: #fff; border-color: #1e293b; }
+    .branch-btn.active-twist { background: #d97706; color: #fff; border-color: #b45309; }
+    .branch-step { padding: 10px 12px; border-radius: 10px; font-size: 0.94rem; font-weight: 700; margin-top: 8px; }
+    .branch-step.gray { background: #e2e8f0; color: #334155; }
+    .branch-step.gold { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .branch-step.green { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+
+    .quiz-opts { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+    .quiz-opt {
+      min-height: 46px;
+      text-align: left;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .quiz-opt.correct { border-color: #16a34a; background: #dcfce7; color: #14532d; }
+    .quiz-opt.wrong { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+    .quiz-fb { margin-top: 8px; padding: 10px 12px; border-radius: 10px; font-weight: 800; font-size: 0.92rem; display: none; }
+    .quiz-fb.show { display: block; }
+    .quiz-fb.ok { background: #dcfce7; color: #14532d; }
+    .quiz-fb.err { background: #fef2f2; color: #991b1b; }
+
+    /* Page 2 版本選單與題目詞卡 */
+    .ver-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .ver-pill {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #a5b4fc;
+      background: #fff;
+      color: #3730a3;
+      font-weight: 900;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .ver-pill.active { background: #4338ca; border-color: #312e81; color: #fff; }
+
+    /* Page 4 三隻動物＋原本結果子分頁（iPad 專注書寫） */
+    .p2-subtabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 560px) {
+      .p2-subtabs { grid-template-columns: repeat(2, 1fr); }
+    }
+    .p2-subtab {
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .p2-subtab.active {
+      background: #0f766e;
+      border-color: #115e59;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.22);
+    }
+    .p2-subtab.filled:not(.active) {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .p2-subpanel { display: none; }
+    .p2-subpanel.active { display: block; }
+
+    /* Page 5 身體優點選擇＋即時任務條 */
+    .power-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .power-item {
+      width: 100%;
+      min-height: 52px;
+      text-align: left;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+    }
+    .power-item.active { border-color: #d97706; background: #fef3c7; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.16); }
+    .power-item-title { font-weight: 900; font-size: 0.95rem; color: #0f172a; }
+    .power-item-desc { font-size: 0.82rem; color: #475569; font-weight: 700; margin-top: 2px; }
+
+    .power-task-banner {
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .power-task-banner.applied {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .power-task-banner.missing {
+      background: #fef2f2;
+      border-color: #f87171;
+    }
+    .power-task-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .power-task-title { font-size: 0.96rem; font-weight: 900; color: #0f172a; }
+    .power-status-badge {
+      font-size: 0.82rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .power-status-badge.ok {
+      background: #dcfce7;
+      color: #14532d;
+      border-color: #86efac;
+    }
+    .power-status-badge.warn {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fca5a5;
+    }
+    .power-task-hint { font-size: 0.88rem; font-weight: 700; color: #334155; margin-bottom: 8px; line-height: 1.55; }
+
+    .three-steps-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.84rem;
+      color: #334155;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    /* Page 6 優點回扣卡＋動作列＋批改報告 */
+    .power-echo-card {
+      background: #eef2ff;
+      border: 1.5px solid #818cf8;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+    .power-echo-title { font-size: 0.9rem; font-weight: 900; color: #312e81; margin-bottom: 6px; }
+    .power-echo-quote { font-size: 0.92rem; font-weight: 800; color: #1e1b4b; background: #fff; border-radius: 10px; padding: 9px 11px; border: 1px solid #c7d2fe; margin-bottom: 8px; line-height: 1.6; }
+
+    .action-bar { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .action-sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-primary {
+      min-height: 52px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      background: #0f766e;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
+    }
+    .btn-primary:hover { background: #115e59; }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+    .btn-secondary {
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      font-size: 0.94rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-secondary:hover { background: #f1f5f9; }
+
+    .report-panel {
+      margin-top: 18px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: none;
+    }
+    .report-panel.show { display: block; }
+    .report-summary { font-size: 1.06rem; font-weight: 900; margin-bottom: 10px; color: #0f172a; }
+    .copy-warn-banner {
+      display: none;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+    .copy-warn-banner.show { display: block; }
+    .checks-list { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+    @media (min-width: 720px) {
+      .checks-list { grid-template-columns: 1fr 1fr; }
+    }
+    .check-item { padding: 10px 12px; border-radius: 12px; font-size: 0.9rem; border: 1px solid #cbd5e1; background: #fff; }
+    .check-item.ok { background: #dcfce7; border-color: #86efac; color: #14532d; }
+    .check-item.miss { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
+
+    .ai-feedback-box {
+      background: #fff;
+      border: 1.5px solid #c7d2fe;
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-size: 0.96rem;
+      line-height: 1.75;
+    }
+    .ai-feedback-box ul { padding-left: 20px; margin: 6px 0 10px; }
+    .ai-feedback-box p { margin-bottom: 8px; }
+    .ai-feedback-box p:last-child { margin-bottom: 0; }
+
+    /* 順著學生劇情發想的升級示範卡片（預設收合＋禁止整段選取複製） */
+    details.upgrade-example-box {
+      margin-top: 12px;
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    details.upgrade-example-box summary {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: #92400e;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+    }
+    details.upgrade-example-box summary::-webkit-details-marker { display: none; }
+    .upgrade-example-body {
+      margin-top: 10px;
+      padding: 14px 16px;
+      background: #ffffff;
+      border: 1.5px solid #fde68a;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      line-height: 1.85;
+      color: #1e293b;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .upgrade-example-body p { margin-bottom: 8px; }
+    .upgrade-example-body p:last-child { margin-bottom: 0; }
+
+    /* 402 靜默支持選句卡片 */
+    .sup-choice-box {
+      background: #f0f9ff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .sup-choice-title { font-size: 0.86rem; font-weight: 900; color: #0369a1; margin-bottom: 6px; }
+    .sup-choice-btn {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: 9px 12px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      border: 1.5px solid #bae6fd;
+      background: #fff;
+      color: #0c4a6e;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sup-choice-btn:last-child { margin-bottom: 0; }
+    .sup-choice-btn:hover { background: #e0f2fe; }
+
+    /* 固定底部換頁操作列 */
+    .page-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-top: 1.5px solid #cbd5e1;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+    .page-footer-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .nav-btn {
+      min-height: 48px;
+      padding: 10px 22px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      font-size: 0.98rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .nav-btn:hover:not(:disabled) { background: #f1f5f9; }
+    .nav-btn:disabled { opacity: 0.4; cursor: default; }
+    .nav-btn.next { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .nav-btn.next:hover:not(:disabled) { background: #115e59; }
+    .page-indicator { font-size: 0.92rem; font-weight: 900; color: #475569; }
+
+    /* 底部滑出式「靈感小幫手」抽屜（Bottom Sheet） */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 950;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px 0;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .helper-sheet {
+      width: 100%;
+      max-width: 780px;
+      max-height: 78vh;
+      background: #ffffff;
+      border-radius: 22px 22px 0 0;
+      padding: 16px 20px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.25);
+      overflow-y: auto;
+      animation: slideUp 0.18s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1.5px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 2;
+    }
+    .sheet-title { font-size: 1.06rem; font-weight: 900; color: #0f766e; }
+    .sheet-toast {
+      display: none;
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #86efac;
+    }
+    .sheet-toast.show { display: inline-block; }
+
+    .chip-sub { font-size: 0.85rem; font-weight: 900; color: #475569; margin: 10px 0 6px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .chip-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chip-btn:hover { background: #e2e8f0; }
+    .chip-btn.amber { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .chip-btn.indigo { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+
+    .dialogue-tpl-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .dialogue-tpl-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 46px;
+      text-align: left;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 1.5px solid #c7d2fe;
+      background: #eef2ff;
+      color: #312e81;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .dialogue-tpl-btn:hover { background: #e0e7ff; border-color: #818cf8; }
+    .dialogue-pos-tag {
+      flex-shrink: 0;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #a5b4fc;
+      color: #4338ca;
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+    .skeleton-box {
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 0.94rem;
+      color: #115e59;
+      font-weight: 800;
+      line-height: 1.7;
+      margin-bottom: 10px;
+    }
+    details.ref-peek {
+      margin-top: 8px;
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 12px;
+    }
+    details.ref-peek summary {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 32px;
+    }
+    details.ref-peek summary::-webkit-details-marker { display: none; }
+    .ref-peek-body {
+      margin-top: 8px;
+      padding: 11px 13px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      color: #1e293b;
+      line-height: 1.8;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ref-peek-note { font-size: 0.8rem; color: #64748b; margin-top: 6px; font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #fff; width: 100%; max-width: 880px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 18px; padding: 18px 20px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: #f1f5f9; border-radius: 10px; margin-bottom: 10px; }
+    .zoom-btn { min-height: 40px; padding: 6px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
+    .zoom-btn.primary { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .story-full-preview { flex: 1; min-height: 240px; overflow: auto; background: #fffdf9; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 20px 24px; font-size: 20px; line-height: 1.9; white-space: pre-wrap; }
+    .story-full-preview.vertical { writing-mode: vertical-rl; text-orientation: upright; max-height: 62vh; overflow-x: auto; overflow-y: hidden; line-height: 2.1; }
+
+    @media (max-width: 680px) {
+      .app-shell { padding: 12px 10px 18px; border-radius: 16px; }
+      .pager-nav { grid-template-columns: repeat(3, 1fr); }
+      .action-sub-row { grid-template-columns: 1fr; }
+      .meta-pill { display: none; }
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .app-header, .pager-nav, .wizard-page, .page-footer, #img-modal, #sheet-backdrop { display: none !important; }
+      #preview-modal { position: static; display: block !important; background: none; padding: 0; }
+      #preview-modal .modal-card { box-shadow: none; max-height: none; border: none; padding: 0; }
+      .preview-toolbar, .modal-head button { display: none !important; }
+      .story-full-preview { border: none; background: #fff; font-size: 16pt; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 精簡單列頂部控制列 -->
+    <header class="app-header">
+      <div class="header-brand">
+        <h1>🐘 意想不到的故事</h1>
+        <span id="cloud-status" class="status-pill local">🟢 本機自動儲存</span>
+      </div>
+      <div class="header-controls">
+        <select id="student-seat" class="seat-select" aria-label="選擇座號">
+          <option value="">選擇座號（1～29）</option>
+        </select>
+        <span class="meta-pill" id="save-meta">尚未選座號</span>
+        <span class="meta-pill" id="live-char-meta">0 字</span>
+        <button type="button" class="mini-btn highlight" onclick="openPreviewModal()">✨ 預覽</button>
+        <a href="slides.html" class="mini-btn icon-only" title="課堂簡報">📽️ 簡報</a>
+        <a href="teacher.html" class="mini-btn icon-only" title="教師後台">👨‍🏫</a>
+      </div>
+    </header>
+
+    <!-- 單列 6 頁換頁導覽列 -->
+    <nav class="pager-nav" id="pager-nav">
+      <button type="button" class="pager-step active" data-page="1" onclick="goToPage(1)">
+        <div class="pager-num">第 1 頁</div>
+        <div class="pager-lbl">讀課文</div>
+      </button>
+      <button type="button" class="pager-step" data-page="2" onclick="goToPage(2)">
+        <div class="pager-num">第 2 頁</div>
+        <div class="pager-lbl">選圖題目</div>
+      </button>
+      <button type="button" class="pager-step" data-page="3" onclick="goToPage(3)">
+        <div class="pager-num">第 3 頁</div>
+        <div class="pager-lbl">第 1 段</div>
+      </button>
+      <button type="button" class="pager-step" data-page="4" onclick="goToPage(4)">
+        <div class="pager-num">第 4 頁</div>
+        <div class="pager-lbl">第 2 段</div>
+      </button>
+      <button type="button" class="pager-step" data-page="5" onclick="goToPage(5)">
+        <div class="pager-num">第 5 頁</div>
+        <div class="pager-lbl">第 3 段轉折</div>
+      </button>
+      <button type="button" class="pager-step" data-page="6" onclick="goToPage(6)">
+        <div class="pager-num">第 6 頁</div>
+        <div class="pager-lbl">結尾批改</div>
+      </button>
+    </nav>
+
+    <!-- ==================== 第 1 頁：解構《戴斗笠的地藏》 ==================== -->
+    <section class="wizard-page" id="page-1">
+      <div class="page-title-bar">
+        <h2>🏯 第一部分：先讀懂《戴斗笠的地藏》</h2>
+        <div>
+          <button type="button" class="sup-audio-btn" onclick="playSupAudio('part1_overview', this)">🔊 聽說明</button>
+          <button type="button" class="sup-audio-btn" onclick="playSupAudio('part1_jizo_full', this)">🔊 聽故事</button>
+        </div>
+      </div>
+
+      <div class="ipad-split">
+        <div class="split-left">
+          <div class="comic-box">
+            <div class="comic-img-wrap" onclick="openImgLightbox('assets/comics/jizo-story.png', '《戴斗笠的地藏》四格連環漫畫')">
+              <img src="assets/comics/jizo-story.png" alt="戴斗笠的地藏四格故事漫畫">
+              <span class="comic-zoom-hint">🔍 點圖放大</span>
+            </div>
+          </div>
+          <div id="jizo-stages"></div>
+        </div>
+
+        <div class="split-right">
+          <div class="card warm">
+            <div class="field-label">
+              <span>🔄 轉折開關（點點看結局有什麼不一樣）</span>
+              <div class="branch-btns">
+                <button type="button" class="branch-btn" id="btn-branch-orig" onclick="toggleJizoBranch('orig')">沒有轉折</button>
+                <button type="button" class="branch-btn active-twist" id="btn-branch-twist" onclick="toggleJizoBranch('twist')">⚡ 加入轉折事件</button>
+              </div>
+            </div>
+            <div id="jizo-branch-stage"></div>
+          </div>
+
+          <div class="card" style="background:#f0fdfa;border-color:#5eead4;">
+            <div class="field-label">
+              <span id="p1-quiz-question"></span>
+              <button type="button" class="sup-audio-btn" onclick="playSupAudio('part1_quiz', this)">🔊 聽題目</button>
+            </div>
+            <div class="quiz-opts" id="p1-quiz-opts"></div>
+            <div class="quiz-fb" id="p1-quiz-fb"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 2 頁：選漫畫版本與訂題目 ==================== -->
+    <section class="wizard-page" id="page-2" style="display:none;">
+      <div class="page-title-bar">
+        <h2>🎬 第二部分：挑選漫畫與訂定題目</h2>
+        <button type="button" class="sup-audio-btn" onclick="playSupAudio('part2_intro', this)">🔊 聽說明</button>
+      </div>
+
+      <div class="ipad-split">
+        <div class="split-left">
+          <div class="comic-box">
+            <div style="font-size:0.88rem;font-weight:900;color:#92400e;margin-bottom:6px;">前半段｜小象接連被兔子、猴子、青蛙拒絕</div>
+            <div class="comic-img-wrap" onclick="openImgLightbox('assets/comics/elephant-reject.png', '小象接連被兔子、猴子、青蛙拒絕')">
+              <img src="assets/comics/elephant-reject.png" alt="小象三次被拒絕漫畫">
+              <span class="comic-zoom-hint">🔍 點圖放大</span>
+            </div>
+          </div>
+
+          <div class="card white">
+            <div class="field-label">
+              <span>2. 替故事取一個題目</span>
+              <button type="button" class="sup-audio-btn" onclick="playSupAudio('sec0_title', this)">🔊 聽提示</button>
+            </div>
+            <input type="text" id="inp-title" class="text-input" placeholder="輸入題目，例：大英雄小象">
+            <div class="chip-sub">💡 靈感題目（點一下就能使用或改寫）：</div>
+            <div class="chip-row" id="title-chips"></div>
+          </div>
+        </div>
+
+        <div class="split-right">
+          <div class="card" style="background:#eef2ff;border-color:#818cf8;">
+            <div class="field-label">
+              <span>1. 選擇你想寫的「大轉折漫畫」</span>
+              <button type="button" class="sup-audio-btn" onclick="playCurrentTwistAudio(this)">🔊 聽這個版本</button>
+            </div>
+            <div class="ver-pills" id="version-pills"></div>
+            <div id="ver-detail-card"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 3 頁：第 1 段 背景與起因 ==================== -->
+    <section class="wizard-page" id="page-3" style="display:none;">
+      <div class="page-title-bar">
+        <h2>✍️ 第 1 段：背景與起因</h2>
+        <button type="button" class="sup-audio-btn" onclick="playSupAudio('sec1_bg', this)">🔊 聽說明</button>
+      </div>
+
+      <div class="ipad-split">
+        <div class="split-left">
+          <div class="card white">
+            <div class="jizo-ref" id="p1-jizo-ref"></div>
+            <p class="guide-text" id="p1-guide" style="margin-bottom:0;"></p>
+          </div>
+        </div>
+
+        <div class="split-right">
+          <div class="card white">
+            <div class="sup-only sup-choice-box" id="sup-p1-box"></div>
+            <div class="editor-toolbar">
+              <span style="font-weight:900;font-size:0.95rem;">🌲 寫出誰、平常在哪裡，以及想交朋友的原因</span>
+              <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p1')">💡 打開靈感小幫手</button>
+            </div>
+            <textarea id="inp-p1" class="story-textarea" style="min-height:220px;" placeholder="在這裡寫下第 1 段（背景與起因）……"></textarea>
+            <div class="textarea-meta">
+              <span>建議寫 2～3 句，也可以幫小象取個名字！</span>
+              <span id="count-p1">0 字</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 4 頁：第 2 段（4 個子分頁一次專心寫一格） ==================== -->
+    <section class="wizard-page" id="page-4" style="display:none;">
+      <div class="page-title-bar">
+        <h2>🗣️ 第 2 段：經過（三隻動物）與原本結果</h2>
+      </div>
+
+      <div class="ipad-split">
+        <div class="split-left">
+          <div class="comic-box">
+            <div class="comic-img-wrap" onclick="openImgLightbox('assets/comics/elephant-reject.png', '小象接連被兔子、猴子、青蛙拒絕')">
+              <img src="assets/comics/elephant-reject.png" alt="小象三次被拒絕漫畫">
+              <span class="comic-zoom-hint">🔍 點圖看表情動作</span>
+            </div>
+          </div>
+          <div class="card white">
+            <div class="jizo-ref" id="p2-jizo-ref"></div>
+            <p class="guide-text" id="p2-guide" style="margin-bottom:0;"></p>
+          </div>
+        </div>
+
+        <div class="split-right">
+          <div class="p2-subtabs" id="p2-subtabs">
+            <button type="button" class="p2-subtab active" data-sub="p2_rabbit" onclick="switchP2Tab('p2_rabbit')">🐰 兔子</button>
+            <button type="button" class="p2-subtab" data-sub="p2_monkey" onclick="switchP2Tab('p2_monkey')">🐵 猴子</button>
+            <button type="button" class="p2-subtab" data-sub="p2_frog" onclick="switchP2Tab('p2_frog')">🐸 青蛙</button>
+            <button type="button" class="p2-subtab" data-sub="p2_orig" onclick="switchP2Tab('p2_orig')">😔 原本結果</button>
+          </div>
+
+          <div class="card white">
+            <div id="p2-animal-boxes"></div>
+
+            <!-- 子分頁 4：原本結果 -->
+            <div class="p2-subpanel" id="subpanel-p2_orig">
+              <div class="field-label">
+                <span>😔 原本結果（三次被拒絕後，小象原本怎麼了？）</span>
+              </div>
+              <p class="guide-text" id="p2-orig-prompt"></p>
+              <div class="sup-only sup-choice-box" id="sup-p2-orig-box"></div>
+              <div class="editor-toolbar">
+                <span style="font-size:0.86rem;font-weight:800;color:#475569;">寫出牠失落的心情，接在青蛙後面：</span>
+                <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p2_orig')">💡 打開原本結果靈感小幫手</button>
+              </div>
+              <textarea id="inp-p2_orig" class="story-textarea" style="min-height:150px;"></textarea>
+              <div class="textarea-meta">
+                <span>完成這格就準備進到第 3 段大轉折囉！</span>
+                <span id="count-p2_orig">0 字</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 5 頁：第 3 段 大轉折（綁定所選身體優點） ==================== -->
+    <section class="wizard-page" id="page-5" style="display:none;">
+      <div class="page-title-bar">
+        <h2>⚡ 第 3 段：寫出意想不到的「轉折」</h2>
+        <button type="button" class="sup-audio-btn" onclick="playSupAudio('sec3_twist_3steps', this)">🔊 聽三步驟提示</button>
+      </div>
+
+      <div class="ipad-split">
+        <div class="split-left">
+          <div class="comic-box" id="p5-comic-box"></div>
+          <div class="card warm">
+            <div class="field-label" style="margin-bottom:6px;">1. 先選：把哪個「被嫌的缺點」變優點？</div>
+            <div class="power-list" id="power-list"></div>
+          </div>
+          <div class="three-steps-box" id="p5-three-steps"></div>
+        </div>
+
+        <div class="split-right">
+          <div class="card white">
+            <!-- 即時把「選中的身體優點」直接綁進這段任務列 -->
+            <div class="power-task-banner" id="p5-power-banner">
+              <div class="power-task-top">
+                <span class="power-task-title" id="p5-power-title">⚡ 請先在左邊選擇一項身體優點</span>
+                <span class="power-status-badge" id="p5-power-status">⬜ 還沒選優點</span>
+              </div>
+              <div class="power-task-hint" id="p5-power-hint">選好後，這裡會提示你怎麼把這個優點實際寫進故事裡！</div>
+              <button type="button" class="helper-trigger-btn indigo" id="btn-insert-power-lead" onclick="insertPowerLead()" style="width:100%;justify-content:center;">➕ 先放入「不但……反而……」行動開頭句</button>
+            </div>
+
+            <div class="sup-only sup-choice-box" id="sup-p3-box"></div>
+
+            <div class="editor-toolbar">
+              <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p3')">💡 打開轉折靈感小幫手</button>
+              <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet()">📖 看這版範文</button>
+            </div>
+
+            <textarea id="inp-p3" class="story-textarea" style="min-height:225px;" placeholder="先寫突然發生什麼危險，再寫小象怎麼用身體優點幫忙（加上動作與 1 句喊話），最後寫危機解除了……"></textarea>
+            <div class="textarea-meta">
+              <span>照「危機出現 ➜ 用優點出手＋喊話 ➜ 危機解除」寫最生動！</span>
+              <span id="count-p3">0 字</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第 6 頁：第 4 段 結果＋引導批改與升級範例 ==================== -->
+    <section class="wizard-page" id="page-6" style="display:none;">
+      <div class="page-title-bar">
+        <h2>🌟 第 4 段：轉折的結果與批改建議</h2>
+        <button type="button" class="sup-audio-btn" onclick="playSupAudio('sec4_ending', this)">🔊 聽說明</button>
+      </div>
+
+      <div class="ipad-split">
+        <div class="split-left">
+          <div class="card white">
+            <div class="jizo-ref" id="p4-jizo-ref"></div>
+            <p class="guide-text" id="p4-guide" style="margin-bottom:0;"></p>
+            <div class="power-echo-card" id="p6-power-echo"></div>
+          </div>
+        </div>
+
+        <div class="split-right">
+          <div class="card white">
+            <div class="sup-only sup-choice-box" id="sup-p4-box"></div>
+            <div class="editor-toolbar">
+              <span style="font-weight:900;font-size:0.95rem;">🎉 寫出大家對小象改觀與感謝的話</span>
+              <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p4')">💡 打開結尾靈感小幫手</button>
+            </div>
+            <textarea id="inp-p4" class="story-textarea" style="min-height:175px;" placeholder="經過這件事，動物們對小象完全改觀……"></textarea>
+            <div class="textarea-meta">
+              <span>別忘了寫進動物們稱讚或感謝的對話「」！</span>
+              <span id="count-p4">0 字</span>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn-primary" id="btn-grade" onclick="runGradeAndSave()">🔍 請秉辰師批改我的故事＋給升級範例</button>
+            <div class="action-sub-row">
+              <button type="button" class="btn-secondary" onclick="openPreviewModal()">✨ 預覽整篇故事</button>
+              <button type="button" class="btn-secondary" onclick="manualSaveDraft()">💾 儲存草稿</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-panel" id="report-panel">
+        <div class="report-summary" id="report-summary"></div>
+        <div class="copy-warn-banner" id="copy-warn-banner"></div>
+        <div class="checks-list" id="checks-list"></div>
+        <div class="ai-feedback-box" id="ai-feedback-box"></div>
+        <div id="upgrade-example-wrap" style="display:none;"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 固定底部換頁列 -->
+  <div class="page-footer">
+    <div class="page-footer-inner">
+      <button type="button" class="nav-btn" id="btn-prev-page" onclick="goToPage(currentPage - 1)">◀ 上一頁</button>
+      <span class="page-indicator" id="page-indicator">第 1 / 6 頁</span>
+      <button type="button" class="nav-btn next" id="btn-next-page" onclick="goToPage(currentPage + 1)">下一頁 ➜</button>
+    </div>
+  </div>
+
+  <!-- 底部滑出式「靈感小幫手／版本範文」抽屜 -->
+  <div class="sheet-backdrop" id="sheet-backdrop" onclick="if(event.target===this) closeHelperSheet()">
+    <div class="helper-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <span class="sheet-title" id="sheet-title">💡 靈感小幫手</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="sheet-toast" id="sheet-toast">✅ 已加入</span>
+          <button type="button" class="zoom-btn" onclick="closeHelperSheet()">✕ 關閉</button>
+        </div>
+      </div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- 漫畫放大燈箱 -->
+  <div class="modal-backdrop" id="img-modal" onclick="if(event.target===this) closeImgLightbox()">
+    <div class="modal-card" style="max-width:1000px;">
+      <div class="modal-head">
+        <h3 id="img-modal-title" style="font-size:1.12rem;font-weight:900;">故事漫畫圖</h3>
+        <button type="button" class="zoom-btn" onclick="closeImgLightbox()">✕ 關閉</button>
+      </div>
+      <div style="overflow:auto;text-align:center;">
+        <img id="img-modal-src" src="" alt="" style="width:100%;height:auto;border-radius:10px;">
+      </div>
+    </div>
+  </div>
+
+  <!-- 整篇故事預覽與列印 Modal -->
+  <div class="modal-backdrop" id="preview-modal" onclick="if(event.target===this) closePreviewModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 style="font-size:1.15rem;font-weight:900;">📖 整篇故事預覽（可複製／列印）</h3>
+        <button type="button" class="zoom-btn" onclick="closePreviewModal()">✕ 關閉</button>
+      </div>
+      <div class="preview-toolbar">
+        <button type="button" class="zoom-btn" onclick="adjustPreviewFont(-2)">A- 縮小</button>
+        <button type="button" class="zoom-btn" onclick="adjustPreviewFont(2)">A+ 放大</button>
+        <button type="button" class="zoom-btn" id="btn-vertical-toggle" onclick="toggleVerticalPreview()">📜 切換直書模式</button>
+        <button type="button" class="zoom-btn primary" onclick="copyAssembledStory()">📋 複製全文</button>
+        <button type="button" class="zoom-btn primary" onclick="window.print()">🖨️ 列印作品</button>
+        <span id="preview-char-count" style="margin-left:auto;font-size:0.86rem;font-weight:800;color:#334155;"></span>
+      </div>
+      <div class="story-full-preview" id="story-full-preview"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/support.js"></script>
+  <script src="js/grader.js"></script>
+  <script>
+    const CFG = window.UNEXPECTED_CONFIG;
+    const GRADER = window.UnexpectedStoryGrader;
+    const SUP = window.UnexpectedSupport;
+    const API_URL = `${CFG.SUPABASE_URL}/functions/v1/${CFG.FUNCTION_NAME}`;
+
+    let currentPage = 1;
+    let currentP2Sub = "p2_rabbit";
+    let currentSeat = 0;
+    let currentJizoBranch = "twist";
+    let p1QuizAnswered = false;
+    let previewFontSize = 20;
+    let isVerticalPreview = false;
+    let saveTimer = null;
+    let toastTimer = null;
+
+    let draft = GRADER.normalizeDraft({});
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function playSupAudio(audioId, btnEl) {
+      SUP.playAudio(audioId, "", btnEl);
+    }
+
+    function playCurrentTwistAudio(btnEl) {
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+      SUP.playAudio(ver.audioId, ver.summary, btnEl);
+    }
+
+    function syncCombinedP2() {
+      draft.p2 = [draft.p2_rabbit, draft.p2_monkey, draft.p2_frog, draft.p2_orig]
+        .map((s) => String(s || "").trim())
+        .filter(Boolean)
+        .join("\n");
+    }
+
+    function showSheetToast(msg = "✅ 已加入輸入框") {
+      const el = document.getElementById("sheet-toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
+    }
+
+    function insertAtCursor(textareaId, text, closeAfter = false) {
+      const el = document.getElementById(textareaId);
+      if (!el) return;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+      const val = el.value;
+      el.value = val.slice(0, start) + text + val.slice(end);
+      const nextPos = start + text.length;
+      if (closeAfter) closeHelperSheet();
+      else showSheetToast();
+      el.focus();
+      el.setSelectionRange(nextPos, nextPos);
+      const key = textareaId.replace("inp-", "");
+      draft[key] = el.value;
+      if (key.startsWith("p2_")) syncCombinedP2();
+      onDraftChanged();
+    }
+
+    function insertDialogueTemplate(textareaId, before, after) {
+      const el = document.getElementById(textareaId);
+      if (!el) return;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+      const val = el.value;
+      const selected = val.slice(start, end);
+      el.value = val.slice(0, start) + before + selected + after + val.slice(end);
+      const cursorPos = selected ? (start + before.length + selected.length + after.length) : (start + before.length);
+      closeHelperSheet();
+      el.focus();
+      el.setSelectionRange(cursorPos, cursorPos);
+      const key = textareaId.replace("inp-", "");
+      draft[key] = el.value;
+      if (key.startsWith("p2_")) syncCombinedP2();
+      onDraftChanged();
+    }
+
+    // 換頁與第 2 段子分頁切換
+    function goToPage(pageNum) {
+      const target = Math.max(1, Math.min(6, Number(pageNum) || 1));
+      currentPage = target;
+      closeHelperSheet();
+      SUP.stopAudio();
+      saveLocalDraft();
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById(`page-${i}`).style.display = i === target ? "block" : "none";
+      }
+      updatePagerUI();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchP2Tab(subKey) {
+      currentP2Sub = subKey;
+      document.querySelectorAll(".p2-subtab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sub === subKey);
+      });
+      document.querySelectorAll(".p2-subpanel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `subpanel-${subKey}`);
+      });
+    }
+
+    function updatePagerUI() {
+      const pageDone = {
+        1: p1QuizAnswered,
+        2: draft.title.trim().length >= 2,
+        3: draft.p1.trim().length > 0,
+        4: Boolean(draft.p2_rabbit.trim() && draft.p2_monkey.trim() && draft.p2_frog.trim()),
+        5: draft.p3.trim().length > 0 && Boolean(draft.powerId),
+        6: draft.p4.trim().length > 0
+      };
+      document.querySelectorAll(".pager-step").forEach((btn) => {
+        const p = Number(btn.dataset.page);
+        btn.classList.toggle("active", p === currentPage);
+        btn.classList.toggle("done", Boolean(pageDone[p]));
+      });
+      document.querySelectorAll(".p2-subtab").forEach((btn) => {
+        const k = btn.dataset.sub;
+        btn.classList.toggle("filled", Boolean(String(draft[k] || "").trim().length >= 6));
+      });
+      document.getElementById("page-indicator").textContent = `第 ${currentPage} / 6 頁`;
+      document.getElementById("btn-prev-page").disabled = currentPage === 1;
+      const nextBtn = document.getElementById("btn-next-page");
+      if (currentPage === 6) {
+        nextBtn.style.visibility = "hidden";
+      } else {
+        nextBtn.style.visibility = "visible";
+        nextBtn.textContent = currentPage === 1 ? "開始寫故事 ➜" : "下一頁 ➜";
+      }
+    }
+
+    // 座號與雲端載入
+    function initSeatDropdown() {
+      const sel = document.getElementById("student-seat");
+      for (let i = 1; i <= CFG.SEAT_COUNT; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `${i} 號`;
+        sel.appendChild(opt);
+      }
+      sel.addEventListener("change", () => switchSeat(parseInt(sel.value, 10) || 0));
+
+      const urlSeat = parseInt(new URLSearchParams(window.location.search).get("seat") || "0", 10);
+      const savedSeat = parseInt(localStorage.getItem("unexpected_last_seat") || "0", 10);
+      const initVal = (urlSeat >= 1 && urlSeat <= CFG.SEAT_COUNT) ? urlSeat : ((savedSeat >= 1 && savedSeat <= CFG.SEAT_COUNT) ? savedSeat : 0);
+      if (initVal) {
+        sel.value = String(initVal);
+        switchSeat(initVal);
+      } else if (SUP.getUrlSupportParam() === "preview") {
+        applySupportVisibility(0);
+      }
+    }
+
+    function applySupportVisibility(seat) {
+      const active = SUP.checkIsSupportStudent("402", seat);
+      SUP.setSupportMode(active);
+      renderPart1Quiz();
+      renderSupportChoiceBoxes();
+      updateLiveStats();
+    }
+
+    async function switchSeat(seat) {
+      currentSeat = seat;
+      if (seat > 0) localStorage.setItem("unexpected_last_seat", String(seat));
+      applySupportVisibility(seat);
+
+      if (!seat) {
+        document.getElementById("save-meta").textContent = "尚未選座號";
+        return;
+      }
+
+      let loadedLocal = false;
+      try {
+        const raw = localStorage.getItem(`${CFG.STORAGE_PREFIX}${seat}`);
+        if (raw) {
+          draft = GRADER.normalizeDraft(JSON.parse(raw));
+          loadedLocal = true;
+        } else {
+          draft = GRADER.normalizeDraft({});
+        }
+      } catch {
+        draft = GRADER.normalizeDraft({});
+      }
+      syncFormFromDraft();
+      document.getElementById("save-meta").textContent = loadedLocal ? `已載入 ${seat} 號` : `${seat} 號就緒`;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "load", seat })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const pill = document.getElementById("cloud-status");
+          pill.textContent = "🟢 雲端同步";
+          pill.classList.remove("local");
+          if (data && data.draft && Object.keys(data.draft).length > 0 && !loadedLocal) {
+            draft = GRADER.normalizeDraft(data.draft);
+            syncFormFromDraft();
+            document.getElementById("save-meta").textContent = `已同步 ${seat} 號`;
+          }
+          if (data && data.feedback_text) {
+            const rep = GRADER.grade(draft, { isSupport: SUP.getMode() });
+            showReportPanel(rep, data.feedback_text);
+          }
+        }
+      } catch {}
+    }
+
+    // ==================== 第 1 頁：本課故事 ====================
+    function renderPage1() {
+      document.getElementById("jizo-stages").innerHTML = CFG.JIZO_STORY.stages.map((s) => `
+        <div class="stage-row">
+          <span class="stage-badge">${escapeHtml(s.badge)}</span>${escapeHtml(s.text)}
+        </div>
+      `).join("");
+      toggleJizoBranch(currentJizoBranch);
+      renderPart1Quiz();
+    }
+
+    function toggleJizoBranch(mode) {
+      currentJizoBranch = mode;
+      document.getElementById("btn-branch-orig").className = "branch-btn" + (mode === "orig" ? " active-orig" : "");
+      document.getElementById("btn-branch-twist").className = "branch-btn" + (mode === "twist" ? " active-twist" : "");
+      const br = CFG.JIZO_STORY.branch;
+      const box = document.getElementById("jizo-branch-stage");
+      if (mode === "orig") {
+        box.innerHTML = `<div class="branch-step gray"><b>${escapeHtml(br.original.badge)}：</b>${escapeHtml(br.original.text)}</div>`;
+      } else {
+        box.innerHTML = `
+          <div class="branch-step gold"><b>${escapeHtml(br.twist.badge)}：</b>${escapeHtml(br.twist.text)}</div>
+          <div class="branch-step green"><b>${escapeHtml(br.twistOutcome.badge)}：</b>${escapeHtml(br.twistOutcome.text)}</div>
+        `;
+      }
+    }
+
+    function renderPart1Quiz() {
+      const q = CFG.JIZO_STORY.quickCheck;
+      document.getElementById("p1-quiz-question").textContent = q.question;
+      const opts = SUP.getMode() ? q.supportOptions : q.options;
+      document.getElementById("p1-quiz-opts").innerHTML = opts.map((o) =>
+        `<button type="button" class="quiz-opt" onclick="answerPart1Quiz('${o.id}', this)">${escapeHtml(o.text)}</button>`
+      ).join("");
+    }
+
+    function answerPart1Quiz(optId, btnEl) {
+      const q = CFG.JIZO_STORY.quickCheck;
+      const fb = document.getElementById("p1-quiz-fb");
+      document.querySelectorAll("#p1-quiz-opts .quiz-opt").forEach((b) => b.classList.remove("correct", "wrong"));
+      if (optId === q.correctId) {
+        btnEl.classList.add("correct");
+        fb.className = "quiz-fb show ok";
+        fb.textContent = "✅ " + q.explain;
+        p1QuizAnswered = true;
+        updatePagerUI();
+      } else {
+        btnEl.classList.add("wrong");
+        fb.className = "quiz-fb show err";
+        fb.textContent = "再想一想：哪一個事件改變了老夫妻原本失望的結果？";
+      }
+    }
+
+    // ==================== 第 2～6 頁繪製 ====================
+    function renderPage2() {
+      document.getElementById("version-pills").innerHTML = CFG.TWIST_VERSIONS.map((v) =>
+        `<button type="button" class="ver-pill ${draft.twistVersion === v.id ? "active" : ""}" onclick="selectTwistVersion('${v.id}')">${escapeHtml(v.name)}</button>`
+      ).join("");
+
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+      const media = ver.comicImage
+        ? `<div class="comic-img-wrap" onclick="openImgLightbox('${ver.comicImage}', '${escapeHtml(ver.name)}')"><img src="${ver.comicImage}" alt="${escapeHtml(ver.name)}" style="max-height:290px;"><span class="comic-zoom-hint">🔍 點圖放大（左：危機｜中：出手｜右：結果）</span></div>`
+        : `<div style="background:#fff;border:1.5px dashed #a855f7;border-radius:12px;padding:18px;color:#581c87;font-weight:800;font-size:0.96rem;">✨ 發揮你的想像力！想一個森林突然發生的意外，讓小象用體型、力氣或長鼻子救大家。</div>`;
+
+      document.getElementById("ver-detail-card").innerHTML = `
+        <div style="font-size:0.92rem;font-weight:800;color:#1e293b;margin-bottom:10px;">${escapeHtml(ver.summary)}</div>
+        ${media}
+      `;
+
+      document.getElementById("title-chips").innerHTML = CFG.TITLE_IDEAS.map((t) =>
+        `<button type="button" class="chip-btn amber" onclick="pickTitle('${escapeHtml(t)}')">《${escapeHtml(t)}》</button>`
+      ).join("");
+    }
+
+    function selectTwistVersion(verId) {
+      draft.twistVersion = verId;
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === verId);
+      if (ver && !draft.powerId) draft.powerId = ver.recommendedPower;
+      renderPage2();
+      renderPage5();
+      renderSupportChoiceBoxes();
+      onDraftChanged();
+    }
+
+    function pickTitle(t) {
+      draft.title = t;
+      document.getElementById("inp-title").value = t;
+      onDraftChanged();
+    }
+
+    function renderHelpersStatic() {
+      // P1 左欄提示
+      document.getElementById("p1-jizo-ref").textContent = CFG.P1_HELP.jizoRef;
+      document.getElementById("p1-guide").textContent = CFG.P1_HELP.guide;
+
+      // P2 左欄提示 + 3 隻動物子分頁面板
+      document.getElementById("p2-jizo-ref").textContent = CFG.P2_HELP.jizoRef;
+      document.getElementById("p2-guide").textContent = CFG.P2_HELP.guide;
+
+      const nextTabs = { p2_rabbit: "p2_monkey", p2_monkey: "p2_frog", p2_frog: "p2_orig" };
+      const nextLabels = { p2_rabbit: "寫下一格：猴子 ➜", p2_monkey: "寫下一格：青蛙 ➜", p2_frog: "寫下一格：原本結果 ➜" };
+
+      document.getElementById("p2-animal-boxes").innerHTML = CFG.P2_HELP.animals.map((a) => `
+        <div class="p2-subpanel ${a.key === currentP2Sub ? "active" : ""}" id="subpanel-${a.key}">
+          <div class="field-label">
+            <span><span class="stage-badge">${escapeHtml(a.badge)}</span>${a.emoji} 遇到${escapeHtml(a.name)}（${escapeHtml(a.reason)}）</span>
+            <button type="button" class="sup-audio-btn" onclick="playSupAudio('${a.audioId}', this)">🔊 聽這一格</button>
+          </div>
+          <p class="guide-text">${escapeHtml(a.prompt)}</p>
+          <div class="sup-only sup-choice-box" id="sup-box-${a.key}"></div>
+          <div class="editor-toolbar">
+            <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('${a.key}')">💡 打開「${escapeHtml(a.name)}靈感小幫手」</button>
+            <button type="button" class="mini-btn" onclick="switchP2Tab('${nextTabs[a.key]}')">${nextLabels[a.key]}</button>
+          </div>
+          <textarea id="inp-${a.key}" class="story-textarea" style="min-height:155px;" placeholder="${escapeHtml(a.placeholder)}"></textarea>
+          <div class="textarea-meta">
+            <span>記得加上${escapeHtml(a.name)}的動作表情與說的話「」！</span>
+            <span id="count-${a.key}">0 字</span>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("p2-orig-prompt").textContent = CFG.P2_HELP.origPrompt;
+      document.getElementById("inp-p2_orig").placeholder = CFG.P2_HELP.origPlaceholder;
+
+      // P4 左欄提示
+      document.getElementById("p4-jizo-ref").textContent = CFG.P4_HELP.jizoRef;
+      document.getElementById("p4-guide").textContent = CFG.P4_HELP.guide;
+    }
+
+    function updatePowerBannerAndEcho() {
+      const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || null;
+      const banner = document.getElementById("p5-power-banner");
+      const titleEl = document.getElementById("p5-power-title");
+      const statusEl = document.getElementById("p5-power-status");
+      const hintEl = document.getElementById("p5-power-hint");
+      const leadBtn = document.getElementById("btn-insert-power-lead");
+      const p3El = document.getElementById("inp-p3");
+      const echoEl = document.getElementById("p6-power-echo");
+
+      if (!pObj) {
+        banner.className = "power-task-banner";
+        titleEl.textContent = "⚡ 請先在左邊選擇一項「原本被嫌的缺點」";
+        statusEl.className = "power-status-badge";
+        statusEl.textContent = "⬜ 還沒選擇";
+        hintEl.textContent = "選好後，這段就會專門提示你怎麼把這個優點寫進故事裡！";
+        leadBtn.style.display = "none";
+        p3El.placeholder = "先到左邊選好小象要使用的身體優點，再寫出危機出現 → 出手救大家 → 危機解除……";
+        echoEl.innerHTML = `<div class="power-echo-title">💡 第 12 課結尾回扣句</div><div style="font-size:0.88rem;color:#4338ca;font-weight:700;">到第 5 頁選好身體優點後，這裡會自動幫你準備專屬的結尾回扣句喔！</div>`;
+        return;
+      }
+
+      const applied = GRADER.hasSelectedPowerApplied(draft.p3, pObj.id);
+      const hasP3Text = draft.p3.trim().length > 0;
+      titleEl.textContent = `⚡ 本段超能力：${pObj.icon} ${pObj.shortName}`;
+      hintEl.textContent = pObj.actionHint;
+      leadBtn.style.display = "inline-flex";
+      p3El.placeholder = pObj.p3Placeholder;
+
+      if (applied) {
+        banner.className = "power-task-banner applied";
+        statusEl.className = "power-status-badge ok";
+        statusEl.textContent = "✅ 已成功用進這段！";
+      } else if (hasP3Text) {
+        banner.className = "power-task-banner missing";
+        statusEl.className = "power-status-badge warn";
+        statusEl.textContent = "✏️ 還沒寫進「" + pObj.shortName + "」的動作喔";
+      } else {
+        banner.className = "power-task-banner";
+        statusEl.className = "power-status-badge";
+        statusEl.textContent = "⬜ 等待寫入故事";
+      }
+
+      echoEl.innerHTML = `
+        <div class="power-echo-title">🔗 呼應第 5 頁選擇的「${escapeHtml(pObj.shortName)}」結尾句：</div>
+        <div class="power-echo-quote">${escapeHtml(pObj.l12Sentence)}</div>
+        <button type="button" class="helper-trigger-btn indigo" style="width:100%;justify-content:center;" onclick="insertPowerEcho()">➕ 把這句結尾回扣句放入第 4 段</button>
+      `;
+    }
+
+    function renderPage5() {
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+      const comicBox = document.getElementById("p5-comic-box");
+      if (ver.comicImage) {
+        comicBox.style.display = "block";
+        comicBox.innerHTML = `
+          <div style="font-size:0.86rem;font-weight:900;color:#92400e;margin-bottom:6px;">${escapeHtml(ver.name)}（照漫畫寫出第 3 段轉折）</div>
+          <div class="comic-img-wrap" onclick="openImgLightbox('${ver.comicImage}', '${escapeHtml(ver.name)}')">
+            <img src="${ver.comicImage}" alt="${escapeHtml(ver.name)}">
+            <span class="comic-zoom-hint">🔍 點圖放大</span>
+          </div>
+        `;
+      } else {
+        comicBox.style.display = "none";
+      }
+
+      document.getElementById("power-list").innerHTML = CFG.POWERS.map((p) => `
+        <button type="button" class="power-item ${draft.powerId === p.id ? "active" : ""}" onclick="selectPower('${p.id}')">
+          <div class="power-item-title">${p.icon} ${escapeHtml(p.label)}</div>
+          <div class="power-item-desc">${escapeHtml(p.desc)}</div>
+        </button>
+      `).join("");
+
+      document.getElementById("p5-three-steps").innerHTML =
+        `<div style="font-weight:900;color:#0f766e;margin-bottom:4px;">🎬 轉折三步驟：</div>` +
+        ver.threeSteps.map((s) => `<div>${escapeHtml(s)}</div>`).join("");
+
+      updatePowerBannerAndEcho();
+    }
+
+    function insertPowerLead() {
+      const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || CFG.POWERS[0];
+      if (!pObj) return;
+      insertAtCursor("inp-p3", pObj.actionL12Lead, true);
+    }
+
+    function insertPowerEcho() {
+      const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || CFG.POWERS[0];
+      if (!pObj) return;
+      insertAtCursor("inp-p4", pObj.l12Sentence, true);
+    }
+
+    function selectPower(powerId) {
+      draft.powerId = powerId;
+      renderPage5();
+      onDraftChanged();
+    }
+
+    // ==================== 底部滑出式「靈感小幫手／版本範文」抽屜 ====================
+    function openHelperSheet(sectionKey) {
+      const titleEl = document.getElementById("sheet-title");
+      const bodyEl = document.getElementById("sheet-body");
+      document.getElementById("sheet-toast").classList.remove("show");
+
+      if (sectionKey === "p1") {
+        titleEl.textContent = "💡 第 1 段｜靈感小幫手";
+        bodyEl.innerHTML = `
+          <div class="chip-sub">① 劇情靈感（點一下插入文章）：</div>
+          <div class="chip-row">
+            ${CFG.P1_HELP.chips.map((c) => `<button type="button" class="chip-btn" onclick="insertAtCursor('inp-p1','${escapeHtml(c)}')">＋ ${escapeHtml(c)}</button>`).join("")}
+          </div>
+          <div class="chip-sub">② 句型骨架（照著空白處想，用自己的話寫）：</div>
+          <div class="skeleton-box">${escapeHtml(CFG.P1_HELP.skeleton)}</div>
+          <details class="ref-peek">
+            <summary><span>👀 真的想不出來？點我看參考寫法（只能閱讀、不可複製）</span><span>展開 ▾</span></summary>
+            <div class="ref-peek-body">${escapeHtml(CFG.P1_HELP.starter)}</div>
+            <div class="ref-peek-note">看完後請關起來，用自己的句子寫進文章裡喔！</div>
+          </details>
+        `;
+      } else if (["p2_rabbit", "p2_monkey", "p2_frog"].includes(sectionKey)) {
+        const a = CFG.P2_HELP.animals.find((x) => x.key === sectionKey);
+        if (!a) return;
+        titleEl.textContent = `💡 ${a.emoji} ${a.name}｜靈感小幫手`;
+        bodyEl.innerHTML = `
+          <div class="chip-sub">① 劇情靈感（點一下插入這格）：</div>
+          <div class="chip-row">
+            ${a.chips.map((c) => `<button type="button" class="chip-btn" onclick="insertAtCursor('inp-${a.key}','${escapeHtml(c)}')">＋ ${escapeHtml(c)}</button>`).join("")}
+          </div>
+          <div class="chip-sub">② 對話標點句型（點一下自動補好全形「」，並把游標停在引號裡）：</div>
+          <div class="dialogue-tpl-list">
+            ${(a.dialogueTemplates || []).map((t) => `
+              <button type="button" class="dialogue-tpl-btn" onclick="insertDialogueTemplate('inp-${a.key}','${escapeHtml(t.before)}','${escapeHtml(t.after)}')">
+                <span class="dialogue-pos-tag">${escapeHtml(t.pos)}</span>
+                <span>${escapeHtml(t.preview)}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="chip-sub">③ 句型骨架（照著空白處自己寫）：</div>
+          <div class="skeleton-box">${escapeHtml(a.skeleton)}</div>
+          <details class="ref-peek">
+            <summary><span>👀 點我看參考寫法（只能閱讀、不可複製）</span><span>展開 ▾</span></summary>
+            <div class="ref-peek-body">${escapeHtml(a.starter)}</div>
+            <div class="ref-peek-note">參考人家的動作和語氣，換成你自己的話寫喔！</div>
+          </details>
+        `;
+      } else if (sectionKey === "p2_orig") {
+        titleEl.textContent = "💡 原本結果｜靈感小幫手";
+        bodyEl.innerHTML = `
+          <div class="chip-sub">句型骨架（照著空白處自己寫）：</div>
+          <div class="skeleton-box">${escapeHtml(CFG.P2_HELP.origSkeleton)}</div>
+          <details class="ref-peek">
+            <summary><span>👀 點我看參考寫法（只能閱讀、不可複製）</span><span>展開 ▾</span></summary>
+            <div class="ref-peek-body">${escapeHtml(CFG.P2_HELP.origStarter)}</div>
+            <div class="ref-peek-note">看完後用自己的話寫出小象失落的心情喔！</div>
+          </details>
+        `;
+      } else if (sectionKey === "p3") {
+        const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+        const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || CFG.POWERS[0];
+        titleEl.textContent = `💡 轉折靈感小幫手（${ver.shortTag}）`;
+        bodyEl.innerHTML = `
+          <div class="chip-sub">① 搭配你選的「${escapeHtml(pObj.shortName)}」行動起手句：</div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn indigo" onclick="insertAtCursor('inp-p3','${escapeHtml(pObj.actionL12Lead)}')">➕ ${escapeHtml(pObj.actionL12Lead)}</button>
+          </div>
+          <div class="chip-sub">② 這個漫畫版本的劇情靈感（點一下插入）：</div>
+          <div class="chip-row">
+            ${ver.wordChips.map((w) => `<button type="button" class="chip-btn amber" onclick="insertAtCursor('inp-p3','${escapeHtml(w)}')">＋ ${escapeHtml(w)}</button>`).join("")}
+          </div>
+          <div class="chip-sub">③ 自己想小象的台詞（點一下自動補好全形「」並放進游標）：</div>
+          <div class="dialogue-tpl-list">
+            <button type="button" class="dialogue-tpl-btn" onclick="insertDialogueTemplate('inp-p3','小象大喊：「','」')">
+              <span class="dialogue-pos-tag">對話句型</span>
+              <span>小象大喊：「……」</span>
+            </button>
+          </div>
+        `;
+      } else if (sectionKey === "p4") {
+        const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || CFG.POWERS[0];
+        titleEl.textContent = "💡 第 4 段｜結尾靈感小幫手";
+        bodyEl.innerHTML = `
+          <div class="chip-sub">① 劇情靈感（點一下加進結尾）：</div>
+          <div class="chip-row">
+            ${CFG.P4_HELP.chips.map((c) => `<button type="button" class="chip-btn" onclick="insertAtCursor('inp-p4','${escapeHtml(c)}')">＋ ${escapeHtml(c)}</button>`).join("")}
+          </div>
+          <div class="chip-sub">② 第 12 課結尾回扣句（建議接在「經過這件事，動物們對小象完全改觀。」後面）：</div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn indigo" onclick="insertAtCursor('inp-p4','${escapeHtml(pObj.l12Sentence)}')">➕ ${escapeHtml(pObj.l12Sentence)}</button>
+          </div>
+          <div class="chip-sub">③ 句型骨架（照著空白處自己寫）：</div>
+          <div class="skeleton-box">${escapeHtml(CFG.P4_HELP.skeleton)}</div>
+          <details class="ref-peek">
+            <summary><span>👀 真的想不出來？點我看參考寫法（只能閱讀、不可複製）</span><span>展開 ▾</span></summary>
+            <div class="ref-peek-body">${escapeHtml(CFG.P4_HELP.starter)}</div>
+            <div class="ref-peek-note">看完後請用自己的話寫出大家感謝小象的內容喔！</div>
+          </details>
+        `;
+      }
+
+      document.getElementById("sheet-backdrop").classList.add("open");
+    }
+
+    function openSampleSheet() {
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+      document.getElementById("sheet-toast").classList.remove("show");
+      document.getElementById("sheet-title").textContent = `📖 「${ver.name}」範文參考`;
+      document.getElementById("sheet-body").innerHTML = `
+        <div style="font-size:0.9rem;color:#92400e;background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:10px;margin-bottom:12px;line-height:1.65;font-weight:800;">
+          ${escapeHtml(ver.sampleNote || "")}
+        </div>
+        <div class="ref-peek-body" style="margin-top:0;font-size:1.02rem;line-height:1.9;">
+          ${escapeHtml(ver.sampleParagraph || "")}
+        </div>
+        <div class="ref-peek-note" style="margin-top:10px;">
+          提示：讀一讀範文怎麼寫「危機 ➜ 小象用身體優點出手 ➜ 危機解除」，看完關閉抽屜後再用自己的話寫進文章裡！
+        </div>
+      `;
+      document.getElementById("sheet-backdrop").classList.add("open");
+    }
+
+    function closeHelperSheet() {
+      document.getElementById("sheet-backdrop").classList.remove("open");
+    }
+
+    function renderSupportChoiceBoxes() {
+      const isSup = SUP.getMode();
+      if (!isSup) return;
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+      const bindBox = (elId, pKey, arr) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.innerHTML = `
+          <div class="sup-choice-title">⚡ 點一句放進下方輸入框（放進去後可以再改字）：</div>
+          ${arr.map((txt, idx) => `<button type="button" class="sup-choice-btn" onclick="applySupChoice('${pKey}', ${idx})">${escapeHtml(txt)}</button>`).join("")}
+        `;
+      };
+      bindBox("sup-p1-box", "p1", CFG.P1_HELP.supportStarters);
+      CFG.P2_HELP.animals.forEach((a) => {
+        bindBox(`sup-box-${a.key}`, a.key, a.supportStarters);
+      });
+      bindBox("sup-p2-orig-box", "p2_orig", CFG.P2_HELP.origSupportStarters);
+      bindBox("sup-p3-box", "p3", ver.supportStarters);
+      bindBox("sup-p4-box", "p4", CFG.P4_HELP.supportStarters);
+    }
+
+    function applySupChoice(key, idx) {
+      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+      const map = {
+        p1: CFG.P1_HELP.supportStarters,
+        p2_rabbit: CFG.P2_HELP.animals[0].supportStarters,
+        p2_monkey: CFG.P2_HELP.animals[1].supportStarters,
+        p2_frog: CFG.P2_HELP.animals[2].supportStarters,
+        p2_orig: CFG.P2_HELP.origSupportStarters,
+        p3: ver.supportStarters,
+        p4: CFG.P4_HELP.supportStarters
+      };
+      const txt = (map[key] && map[key][idx]) || "";
+      if (!txt) return;
+      const el = document.getElementById(`inp-${key}`);
+      el.value = txt;
+      draft[key] = txt;
+      if (key.startsWith("p2_")) syncCombinedP2();
+      onDraftChanged();
+    }
+
+    function syncFormFromDraft() {
+      document.getElementById("inp-title").value = draft.title;
+      document.getElementById("inp-p1").value = draft.p1;
+      document.getElementById("inp-p2_rabbit").value = draft.p2_rabbit;
+      document.getElementById("inp-p2_monkey").value = draft.p2_monkey;
+      document.getElementById("inp-p2_frog").value = draft.p2_frog;
+      document.getElementById("inp-p2_orig").value = draft.p2_orig;
+      document.getElementById("inp-p3").value = draft.p3;
+      document.getElementById("inp-p4").value = draft.p4;
+      syncCombinedP2();
+      renderPage2();
+      renderPage5();
+      renderSupportChoiceBoxes();
+      updateLiveStats();
+    }
+
+    function bindInputListeners() {
+      document.getElementById("inp-title").addEventListener("input", (e) => {
+        draft.title = e.target.value;
+        onDraftChanged();
+      });
+      ["p1", "p3", "p4"].forEach((k) => {
+        document.getElementById(`inp-${k}`).addEventListener("input", (e) => {
+          draft[k] = e.target.value;
+          onDraftChanged();
+        });
+      });
+      ["p2_rabbit", "p2_monkey", "p2_frog", "p2_orig"].forEach((k) => {
+        document.getElementById(`inp-${k}`).addEventListener("input", (e) => {
+          draft[k] = e.target.value;
+          syncCombinedP2();
+          onDraftChanged();
+        });
+      });
+    }
+
+    function updateLiveStats() {
+      const countLen = (s) => String(s || "").replace(/\s+/g, "").length;
+      document.getElementById("count-p1").textContent = `${countLen(draft.p1)} 字`;
+      ["p2_rabbit", "p2_monkey", "p2_frog", "p2_orig"].forEach((k) => {
+        const el = document.getElementById(`count-${k}`);
+        if (el) el.textContent = `${countLen(draft[k])} 字`;
+      });
+      document.getElementById("count-p3").textContent = `${countLen(draft.p3)} 字`;
+      document.getElementById("count-p4").textContent = `${countLen(draft.p4)} 字`;
+      const total = countLen(draft.p1) + countLen(draft.p2) + countLen(draft.p3) + countLen(draft.p4);
+      document.getElementById("live-char-meta").textContent = `${total} 字`;
+      updatePowerBannerAndEcho();
+      updatePagerUI();
+    }
+
+    function onDraftChanged() {
+      updateLiveStats();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveLocalDraft, 400);
+    }
+
+    function saveLocalDraft() {
+      if (!currentSeat) return;
+      try {
+        const payload = { ...draft, is_support: SUP.getMode(), updated_at: new Date().toISOString() };
+        localStorage.setItem(`${CFG.STORAGE_PREFIX}${currentSeat}`, JSON.stringify(payload));
+        document.getElementById("save-meta").textContent =
+          `✅ ${currentSeat} 號 ${new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" })}`;
+      } catch {}
+    }
+
+    async function manualSaveDraft() {
+      if (!currentSeat) {
+        alert("請先在上方選擇你的座號（1～29 號）！");
+        return;
+      }
+      saveLocalDraft();
+      const rep = GRADER.grade(draft, { isSupport: SUP.getMode() });
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({
+            action: "save",
+            seat: currentSeat,
+            is_support: SUP.getMode(),
+            draft,
+            assembled_text: GRADER.assembleFullStory(draft, true),
+            rule_report: rep
+          })
+        });
+      } catch {}
+      alert(`💾 ${currentSeat} 號草稿已儲存！`);
+    }
+
+    function renderMarkdownSafe(mdText) {
+      const safe = escapeHtml(mdText);
+      return window.marked ? window.marked.parse(safe) : safe.replace(/\n/g, "<br>");
+    }
+
+    function showReportPanel(rep, fbText) {
+      const panel = document.getElementById("report-panel");
+      panel.classList.add("show");
+      document.getElementById("report-summary").textContent = rep.summary;
+
+      const copyBanner = document.getElementById("copy-warn-banner");
+      if (rep.copyWarnings && rep.copyWarnings.length > 0) {
+        copyBanner.textContent = `✍️ 提醒：${rep.copyWarnings.join("、")} 和參考寫法幾乎一樣喔！試著換成自己的動作、形容詞或對話，作品會更像你的原創故事！`;
+        copyBanner.classList.add("show");
+      } else {
+        copyBanner.textContent = "";
+        copyBanner.classList.remove("show");
+      }
+
+      document.getElementById("checks-list").innerHTML = rep.checks.map((c) => `
+        <div class="check-item ${c.passed ? "ok" : "miss"}">
+          <div style="font-weight:900;">${c.passed ? "✅" : "✏️"} ${escapeHtml(c.label)}</div>
+          <div>${escapeHtml(c.tip)}</div>
+        </div>
+      `).join("");
+
+      const rawFb = String(fbText || "");
+      const parts = rawFb.split("===UPGRADE_EXAMPLE===");
+      const mainFb = parts[0] ? parts[0].trim() : rawFb;
+      const upgradeFb = parts.length > 1 ? parts.slice(1).join("\n").trim() : "";
+
+      document.getElementById("ai-feedback-box").innerHTML = renderMarkdownSafe(mainFb);
+
+      const upWrap = document.getElementById("upgrade-example-wrap");
+      if (upgradeFb) {
+        upWrap.style.display = "block";
+        upWrap.innerHTML = `
+          <details class="upgrade-example-box">
+            <summary><span>✨ 看秉辰師順著你的故事發想的升級示範文章（點我展開參考）</span><span>點我展開 ▾</span></summary>
+            <div class="upgrade-example-body">${renderMarkdownSafe(upgradeFb)}</div>
+          </details>
+        `;
+      } else {
+        upWrap.style.display = "none";
+        upWrap.innerHTML = "";
+      }
+    }
+
+    async function runGradeAndSave() {
+      if (!currentSeat) {
+        alert("請先在上方選擇你的座號（1～29 號），再請老師批改喔！");
+        return;
+      }
+      const btn = document.getElementById("btn-grade");
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ 秉辰師正在讀你的故事、發想範例中...";
+
+      saveLocalDraft();
+      const isSup = SUP.getMode();
+      let rep = GRADER.grade(draft, { isSupport: isSup });
+      let fbText = GRADER.buildOfflineFeedbackMarkdown(draft, rep, "💡（已完成本機 8 項規準檢核）");
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({
+            action: "grade",
+            seat: currentSeat,
+            is_support: isSup,
+            draft,
+            assembled_text: GRADER.assembleFullStory(draft, true),
+            rule_report: rep
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.feedback_text) fbText = data.feedback_text;
+          const pill = document.getElementById("cloud-status");
+          pill.textContent = "🟢 雲端同步";
+          pill.classList.remove("local");
+        }
+      } catch {}
+
+      showReportPanel(rep, fbText);
+      document.getElementById("report-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
+
+    // 燈箱與整篇預覽
+    function openImgLightbox(src, title) {
+      document.getElementById("img-modal-title").textContent = title || "故事漫畫";
+      document.getElementById("img-modal-src").src = src;
+      document.getElementById("img-modal").classList.add("open");
+    }
+    function closeImgLightbox() {
+      document.getElementById("img-modal").classList.remove("open");
+    }
+    function openPreviewModal() {
+      const full = GRADER.assembleFullStory(draft, true);
+      const chars = GRADER.assembleFullStory(draft, false).replace(/\s+/g, "").length;
+      const box = document.getElementById("story-full-preview");
+      box.textContent = full;
+      box.style.fontSize = `${previewFontSize}px`;
+      document.getElementById("preview-char-count").textContent = `正文共 ${chars} 字`;
+      document.getElementById("preview-modal").classList.add("open");
+    }
+    function closePreviewModal() {
+      document.getElementById("preview-modal").classList.remove("open");
+    }
+    function adjustPreviewFont(delta) {
+      previewFontSize = Math.max(14, Math.min(32, previewFontSize + delta));
+      document.getElementById("story-full-preview").style.fontSize = `${previewFontSize}px`;
+    }
+    function toggleVerticalPreview() {
+      isVerticalPreview = !isVerticalPreview;
+      document.getElementById("story-full-preview").classList.toggle("vertical", isVerticalPreview);
+      document.getElementById("btn-vertical-toggle").textContent = isVerticalPreview ? "📄 切換橫書模式" : "📜 切換直書模式";
+    }
+    async function copyAssembledStory() {
+      const full = GRADER.assembleFullStory(draft, true);
+      try {
+        await navigator.clipboard.writeText(full);
+        alert("📋 已複製整篇故事！");
+      } catch {
+        prompt("請手動複製：", full);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPage1();
+      renderHelpersStatic();
+      bindInputListeners();
+      syncFormFromDraft();
+      goToPage(1);
+      initSeatDropdown();
+      await SUP.loadSupportRoster();
+      applySupportVisibility(currentSeat);
+    });
+  </script>
+</body>
+</html>

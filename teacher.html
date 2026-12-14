@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>教師管理後台 - 第十二課《說一則意想不到的故事》</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 50px;
+    }
+
+    header {
+      background: #0f766e;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.32rem; font-weight: 900; }
+    .ai-badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .hdr-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .hdr-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .hdr-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+    main { max-width: 1420px; margin: 22px auto; padding: 0 18px; }
+
+    .login-card {
+      max-width: 450px;
+      margin: 60px auto;
+      background: #fff;
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+      border: 1.5px solid #cbd5e1;
+      text-align: center;
+    }
+    .login-card h2 { font-size: 1.55rem; font-weight: 900; color: #0f766e; margin-bottom: 8px; }
+    .login-card p { color: var(--muted); font-size: 0.94rem; margin-bottom: 18px; }
+    .login-card input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+    .login-card button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .err-msg { color: #dc2626; font-weight: 800; margin-top: 10px; font-size: 0.92rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 0.86rem; color: var(--muted); font-weight: 700; }
+    .stat-value { font-size: 1.55rem; font-weight: 900; color: #0f172a; margin-top: 2px; }
+
+    .toolbar {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: #334155;
+    }
+    .filter-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .search-seat { padding: 7px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; width: 135px; }
+    .export-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn-export { padding: 8px 14px; border-radius: 8px; border: none; background: #10b981; color: #fff; font-weight: 900; font-size: 0.9rem; cursor: pointer; }
+    .btn-refresh { padding: 8px 14px; border-radius: 8px; border: 1.5px solid #94a3b8; background: #fff; font-weight: 800; cursor: pointer; }
+
+    /* 差異化名單管理面板（僅教師後台顯示） */
+    .support-panel {
+      background: #f5f3ff;
+      border: 2px solid #c4b5fd;
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .support-panel.open { display: block; }
+    .support-status-bar { padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; font-weight: 800; margin-bottom: 10px; }
+    .support-status-bar.ok { background: #dcfce7; color: #166534; }
+    .support-status-bar.warn { background: #fef3c7; color: #92400e; }
+    .support-roster-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .support-roster-item {
+      background: #fff;
+      border: 1.5px solid #c4b5fd;
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+    .token-code { font-family: monospace; font-size: 0.8rem; color: #6d28d9; background: #ede9fe; padding: 2px 6px; border-radius: 5px; }
+
+    .table-wrap { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { background: #1e293b; color: #fff; font-weight: 800; font-size: 0.9rem; position: sticky; top: 0; }
+    tr:hover { background: #f8fafc; }
+    .seat-pill { display: inline-block; background: #f59e0b; color: #fff; font-weight: 900; padding: 3px 10px; border-radius: 999px; font-size: 0.86rem; }
+    .sup-badge { display: inline-block; margin-top: 4px; background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; font-weight: 900; padding: 2px 7px; border-radius: 6px; font-size: 0.74rem; }
+    .ver-badge { display: inline-block; background: #eef2ff; color: #3730a3; font-weight: 800; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }
+    .score-pill { display: inline-block; font-size: 0.82rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
+    .score-ok { background: #dcfce7; color: #15803d; }
+    .score-mid { background: #fef3c7; color: #b45309; }
+    .score-empty { background: #f1f5f9; color: #94a3b8; }
+    .cell-preview { font-size: 0.86rem; color: #334155; line-height: 1.5; max-height: 82px; overflow: hidden; white-space: pre-line; }
+    .btn-row { padding: 5px 9px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: block; width: 100%; margin-bottom: 5px; }
+    .btn-row:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .btn-row.danger:hover { background: #fef2f2; border-color: #fca5a5; color: #dc2626; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #fff; width: 100%; max-width: 920px; max-height: 90vh; overflow-y: auto; border-radius: 16px; padding: 22px 24px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
+    .detail-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; font-size: 0.95rem; line-height: 1.75; white-space: pre-wrap; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>👨‍🏫 教師後台：第十二課《說一則意想不到的故事》</h1>
+      <span class="ai-badge" id="ai-status-pill" style="display:none;">連線檢測中...</span>
+    </div>
+    <div class="hdr-actions">
+      <a href="slides.html" class="hdr-btn">📽️ 課堂簡報</a>
+      <a href="index.html" class="hdr-btn">📝 學生寫作頁</a>
+      <button type="button" class="hdr-btn" id="btn-sup-mgr" style="display:none;" onclick="toggleSupportPanel()">🧩 差異化名單管理</button>
+      <button type="button" class="hdr-btn" id="btn-logout" style="display:none;" onclick="logout()">登出</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="sec-login" class="login-card">
+      <h2>教師身分驗證</h2>
+      <p>請輸入與班級測驗後台相同的教師密碼，檢視 1～29 號學生寫作進度、所選漫畫與批改建議。</p>
+      <form onsubmit="handleLogin(event)">
+        <input type="password" id="input-pw" placeholder="請輸入教師密碼" required autofocus>
+        <button type="submit" id="btn-login">登入管理後台</button>
+      </form>
+      <div class="err-msg" id="login-err"></div>
+    </section>
+
+    <section id="sec-dashboard" style="display:none;">
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <!-- 差異化名單管理折疊面板 -->
+      <div class="support-panel" id="support-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <strong style="color:#5b21b6;font-size:1.08rem;">🧩 差異化匿名名單管理（與國語／數學測驗站共用 support_roster）</strong>
+          <button type="button" class="btn-refresh" onclick="toggleSupportPanel(false)">收合 ▲</button>
+        </div>
+        <div id="support-mgr-status" class="support-status-bar warn">載入中...</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <label style="font-weight:900;">加入座號：</label>
+          <select id="sup-add-seat" style="padding:6px 10px;border-radius:8px;border:1.5px solid #c4b5fd;font-weight:800;"></select>
+          <button type="button" class="btn-refresh" onclick="addSupportSeat()" style="background:#6d28d9;color:#fff;border-color:#5b21b6;">➕ 加入名單</button>
+          <button type="button" class="btn-refresh" onclick="saveSupportRosterToCloud()" style="background:#059669;color:#fff;border-color:#047857;">☁️ 儲存並同步至雲端</button>
+          <button type="button" class="btn-refresh" onclick="window.open('index.html?s=preview','_blank','noopener')">👁️ 開啟支持版預覽</button>
+        </div>
+        <div class="support-roster-list" id="support-roster-list"></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group">
+          <button type="button" class="filter-btn active" data-filter="all" onclick="setFilter('all')">全部 (29)</button>
+          <button type="button" class="filter-btn" data-filter="passed" onclick="setFilter('passed')">檢核滿分 (8/8)</button>
+          <button type="button" class="filter-btn" data-filter="working" onclick="setFilter('working')">寫作中</button>
+          <button type="button" class="filter-btn" data-filter="empty" onclick="setFilter('empty')">尚未動筆</button>
+          <button type="button" class="filter-btn" data-filter="support" onclick="setFilter('support')">僅看 [支持版]</button>
+          <input type="number" min="1" max="29" class="search-seat" id="search-seat" placeholder="搜尋座號" oninput="renderTable()">
+        </div>
+        <div class="export-group">
+          <label style="font-size:0.86rem;font-weight:700;display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="chk-auto" checked> 每 10 秒刷新
+          </label>
+          <span id="last-sync-txt" style="font-size:0.82rem;color:#64748b;"></span>
+          <button type="button" class="btn-refresh" onclick="fetchAllStudents()">🔄 立即刷新</button>
+          <button type="button" class="btn-export" onclick="exportExcel()">📥 下載全班作品 Excel</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:9%;">座號</th>
+              <th style="width:14%;">漫畫版本</th>
+              <th style="width:16%;">題目與身體優點</th>
+              <th style="width:11%;">寫作檢核</th>
+              <th style="width:37%;">轉折與文章預覽</th>
+              <th style="width:13%;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-students"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="detail-modal" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="detail-title">作品詳情</h2>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-refresh" onclick="copyDetailStory()">📋 複製全文</button>
+          <button type="button" class="btn-refresh" onclick="closeDetailModal()">✕ 關閉</button>
+        </div>
+      </div>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/support.js"></script>
+  <script src="js/grader.js"></script>
+  <script>
+    const CFG = window.UNEXPECTED_CONFIG;
+    const SUP = window.UnexpectedSupport;
+    const GRADER = window.UnexpectedStoryGrader;
+    const API_URL = `${CFG.SUPABASE_URL}/functions/v1/${CFG.FUNCTION_NAME}`;
+
+    let teacherPw = "";
+    let dataSourceMode = "cloud"; // "cloud" | "local_preview"
+    let studentsData = [];
+    let currentFilter = "all";
+    let refreshTimer = null;
+    let currentDetailStudent = null;
+    let supportTokensDraft = [...SUP.DEFAULT_SUPPORT_TOKENS];
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function readLocalStorageStudents() {
+      const list = [];
+      for (let seat = 1; seat <= CFG.SEAT_COUNT; seat++) {
+        let row = null;
+        try {
+          const raw = localStorage.getItem(`${CFG.STORAGE_PREFIX}${seat}`);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const isSup = Boolean(parsed.is_support) || SUP.checkIsSupportStudent("402", seat);
+            const normDraft = GRADER.normalizeDraft(parsed);
+            const rep = GRADER.grade(normDraft, { isSupport: isSup });
+            const assembled = GRADER.assembleFullStory(normDraft, true);
+            row = {
+              seat,
+              twist_version: normDraft.twistVersion,
+              title: normDraft.title,
+              is_support: isSup,
+              draft: normDraft,
+              assembled_text: assembled,
+              feedback_text: "",
+              rule_report: rep,
+              updated_at: parsed.updated_at || null
+            };
+          }
+        } catch {}
+        list.push(row || {
+          seat,
+          twist_version: "A",
+          title: "",
+          is_support: SUP.checkIsSupportStudent("402", seat),
+          draft: {},
+          assembled_text: "",
+          feedback_text: "",
+          rule_report: null,
+          updated_at: null
+        });
+      }
+      return list;
+    }
+
+    async function verifyPwViaExistingRpc(pw) {
+      const apiKey = CFG.SUPABASE_ANON_KEY || CFG.SUPABASE_PUBLISHABLE_KEY;
+      const res = await fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/teacher_get_submissions`, {
+        method: "POST",
+        headers: {
+          "apikey": apiKey,
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ pw })
+      });
+      if (!res.ok) return false;
+      return true;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById("input-pw").value;
+      const btn = document.getElementById("btn-login");
+      const errEl = document.getElementById("login-err");
+      errEl.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "驗證中...";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "teacher_list", pw })
+        });
+        if (res.status === 401) {
+          throw new Error("unauthorized");
+        }
+        if (res.ok) {
+          const data = await res.json();
+          teacherPw = pw;
+          dataSourceMode = "cloud";
+          studentsData = data.students || [];
+          document.getElementById("ai-status-pill").textContent = data.ai_configured
+            ? "🤖 雲端同步＋AI 秉辰師已啟用"
+            : "📐 雲端同步＋寫作規則引擎";
+        } else {
+          // Edge Function 尚未部署：改用既有 Supabase RPC 驗證密碼並載入本機預覽
+          const okRpc = await verifyPwViaExistingRpc(pw);
+          if (!okRpc) throw new Error("unauthorized");
+          teacherPw = pw;
+          dataSourceMode = "local_preview";
+          studentsData = readLocalStorageStudents();
+          document.getElementById("ai-status-pill").textContent = "💻 本機瀏覽器作品預覽（尚未部署雲端 Edge Function）";
+        }
+
+        document.getElementById("sec-login").style.display = "none";
+        document.getElementById("sec-dashboard").style.display = "block";
+        document.getElementById("btn-logout").style.display = "inline-block";
+        document.getElementById("btn-sup-mgr").style.display = "inline-block";
+        document.getElementById("ai-status-pill").style.display = "inline-block";
+
+        initSupportControls();
+        await loadSupportRosterForTeacher();
+        renderAll();
+        startAutoRefresh();
+      } catch (err) {
+        errEl.textContent = err.message === "unauthorized"
+          ? "❌ 教師密碼錯誤，請重新輸入！"
+          : `⚠️ 驗證失敗：${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "登入管理後台";
+      }
+    }
+
+    function logout() {
+      teacherPw = "";
+      studentsData = [];
+      clearInterval(refreshTimer);
+      document.getElementById("input-pw").value = "";
+      document.getElementById("sec-login").style.display = "block";
+      document.getElementById("sec-dashboard").style.display = "none";
+      document.getElementById("btn-logout").style.display = "none";
+      document.getElementById("btn-sup-mgr").style.display = "none";
+      document.getElementById("ai-status-pill").style.display = "none";
+    }
+
+    async function fetchAllStudents() {
+      if (!teacherPw) return;
+      if (dataSourceMode === "local_preview") {
+        studentsData = readLocalStorageStudents();
+        renderAll();
+        document.getElementById("last-sync-txt").textContent =
+          `最後刷新 ${new Date().toLocaleTimeString("zh-TW", { hour12: false })}`;
+        return;
+      }
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "teacher_list", pw: teacherPw })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          studentsData = data.students || [];
+          renderAll();
+          document.getElementById("last-sync-txt").textContent =
+            `最後同步 ${new Date().toLocaleTimeString("zh-TW", { hour12: false })}`;
+        }
+      } catch {}
+    }
+
+    function startAutoRefresh() {
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => {
+        if (document.getElementById("chk-auto").checked && !document.hidden) fetchAllStudents();
+      }, 10000);
+    }
+
+    function hasStarted(s) {
+      return Boolean(s.updated_at || (s.title || "").trim() || (s.draft && (s.draft.p1 || s.draft.p2 || s.draft.p3 || s.draft.p4 || s.draft.twistStep1)));
+    }
+
+    function renderAll() {
+      renderStats();
+      renderTable();
+    }
+
+    function renderStats() {
+      const started = studentsData.filter((s) => hasStarted(s));
+      const fullScore = started.filter((s) => s.rule_report && s.rule_report.score === 8);
+      const verCounts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+      started.forEach((s) => {
+        const v = s.twist_version || "A";
+        if (verCounts[v] !== undefined) verCounts[v]++;
+      });
+      const avgScore = started.length
+        ? Math.round((started.reduce((acc, s) => acc + (s.rule_report ? s.rule_report.score : 0), 0) / (started.length * 8)) * 100)
+        : 0;
+
+      document.getElementById("stats-grid").innerHTML = `
+        <div class="stat-card"><div class="stat-label">已動筆創作</div><div class="stat-value">${started.length} / 29 人</div></div>
+        <div class="stat-card"><div class="stat-label">8 項檢核全數完成</div><div class="stat-value">${fullScore.length} / 29 人</div></div>
+        <div class="stat-card"><div class="stat-label">漫畫版本分佈 (A/B/C/D/E)</div><div class="stat-value" style="font-size:1.25rem;">${Object.values(verCounts).join(" / ")}</div></div>
+        <div class="stat-card"><div class="stat-label">平均檢核達成率</div><div class="stat-value">${avgScore}%</div></div>
+      `;
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.filter === f));
+      renderTable();
+    }
+
+    function renderTable() {
+      const qSeat = document.getElementById("search-seat").value.trim();
+      const filtered = studentsData.filter((s) => {
+        if (qSeat && String(s.seat) !== qSeat) return false;
+        const started = hasStarted(s);
+        if (currentFilter === "passed") return started && s.rule_report && s.rule_report.score === 8;
+        if (currentFilter === "working") return started && (!s.rule_report || s.rule_report.score < 8);
+        if (currentFilter === "empty") return !started;
+        if (currentFilter === "support") return Boolean(s.is_support);
+        return true;
+      });
+
+      const tbody = document.getElementById("tbody-students");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">沒有符合條件的資料。</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s) => {
+        const started = hasStarted(s);
+        const verMeta = CFG.TWIST_VERSIONS.find((v) => v.id === (s.twist_version || "A")) || CFG.TWIST_VERSIONS[0];
+        const powerMeta = CFG.POWERS.find((p) => p.id === (s.draft && s.draft.powerId));
+        const rep = s.rule_report;
+        let scoreBadge = '<span class="score-pill score-empty">尚未動筆</span>';
+        if (started && rep) {
+          scoreBadge = `<span class="score-pill ${rep.score === 8 ? "score-ok" : "score-mid"}">${rep.score}/8 項（${rep.charCount || 0}字）</span>`;
+        }
+        const twistSnippet = (s.draft && (s.draft.p3 || [s.draft.twistStep1, s.draft.twistStep2, s.draft.twistStep3].filter(Boolean).join(" "))) || s.assembled_text || "";
+        const preview = twistSnippet ? (twistSnippet.length > 90 ? twistSnippet.slice(0, 90) + "..." : twistSnippet) : "（尚未寫作）";
+        const timeStr = s.updated_at ? new Date(s.updated_at).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+        return `
+          <tr>
+            <td>
+              <span class="seat-pill">${s.seat} 號</span>
+              ${s.is_support ? '<div><span class="sup-badge">[支持版]</span></div>' : ""}
+            </td>
+            <td><span class="ver-badge">${escapeHtml(verMeta.shortTag)}</span></td>
+            <td>
+              <div style="font-weight:900;color:#0f172a;">${escapeHtml(s.title || "（無題目）")}</div>
+              <div style="font-size:0.82rem;color:#475569;margin-top:4px;">${powerMeta ? `${powerMeta.icon} ${escapeHtml(powerMeta.label.split("（")[0])}` : "尚未選擇"}</div>
+            </td>
+            <td>${scoreBadge}</td>
+            <td><div class="cell-preview">${escapeHtml(preview)}</div></td>
+            <td>
+              ${timeStr ? `<div style="font-size:0.78rem;color:#64748b;margin-bottom:5px;">${escapeHtml(timeStr)}</div>` : ""}
+              <button type="button" class="btn-row" onclick="openDetail(${s.seat})">🔍 完整故事與診斷</button>
+              <button type="button" class="btn-row danger" onclick="clearSeat(${s.seat})">🗑️ 清空</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openDetail(seat) {
+      const s = studentsData.find((x) => x.seat === seat);
+      if (!s) return;
+      currentDetailStudent = s;
+      document.getElementById("detail-title").textContent =
+        `📖 ${seat} 號${s.is_support ? " [支持版]" : ""}《${s.title || "未命名"}》`;
+
+      const rep = s.rule_report;
+      const checksHtml = rep && Array.isArray(rep.checks)
+        ? rep.checks.map((c) => `<div>${c.passed ? "✅" : "✏️"} <b>${escapeHtml(c.label)}</b>：${escapeHtml(c.tip)}</div>`).join("")
+        : "尚無檢核資料";
+
+      const fbHtml = s.feedback_text
+        ? (window.marked ? window.marked.parse(escapeHtml(s.feedback_text)) : escapeHtml(s.feedback_text))
+        : checksHtml;
+
+      document.getElementById("detail-body").innerHTML = `
+        <div style="font-weight:900;color:#0f766e;margin-bottom:6px;">整篇故事內容：</div>
+        <div class="detail-box">${escapeHtml(s.assembled_text || "（尚未寫作）")}</div>
+        <div style="font-weight:900;color:#4338ca;margin-bottom:6px;">8 項檢核與批改回饋：</div>
+        <div class="detail-box">${fbHtml}</div>
+      `;
+      document.getElementById("detail-modal").classList.add("open");
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detail-modal").classList.remove("open");
+      currentDetailStudent = null;
+    }
+
+    async function copyDetailStory() {
+      if (!currentDetailStudent) return;
+      try {
+        await navigator.clipboard.writeText(currentDetailStudent.assembled_text || "");
+        alert("📋 已複製學生全文！");
+      } catch {}
+    }
+
+    async function clearSeat(seat) {
+      if (!confirm(`確定要清空 ${seat} 號的草稿嗎？`)) return;
+      if (dataSourceMode === "local_preview") {
+        localStorage.removeItem(`${CFG.STORAGE_PREFIX}${seat}`);
+        await fetchAllStudents();
+        return;
+      }
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "teacher_clear", pw: teacherPw, seat })
+        });
+        await fetchAllStudents();
+      } catch (err) {
+        alert("清空失敗：" + err.message);
+      }
+    }
+
+    function exportExcel() {
+      const rows = studentsData.map((s) => ({
+        "座號": `${s.seat} 號`,
+        "版本": s.is_support ? "支持版" : "一般版",
+        "漫畫版本": s.twist_version || "A",
+        "故事題目": s.title || "",
+        "字數": s.rule_report ? s.rule_report.charCount : 0,
+        "檢核分數": s.rule_report ? `${s.rule_report.score}/8` : "",
+        "完整文章": s.assembled_text || "",
+        "批改回饋": s.feedback_text || ""
+      }));
+      if (window.XLSX) {
+        const ws = window.XLSX.utils.json_to_sheet(rows);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, "第12課意想不到的故事");
+        window.XLSX.writeFile(wb, "402_第十二課_說一則意想不到的故事_全班作品.xlsx");
+        return;
+      }
+      const headers = Object.keys(rows[0] || {});
+      const csv = "\uFEFF" + [headers.join(","), ...rows.map((r) => headers.map((h) => `"${String(r[h]).replace(/"/g, '""')}"`).join(","))].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "402_第十二課_說一則意想不到的故事_全班作品.csv";
+      a.click();
+    }
+
+    // ==================== 差異化匿名名單管理 ====================
+    function toggleSupportPanel(force) {
+      const panel = document.getElementById("support-panel");
+      const open = force !== undefined ? force : !panel.classList.contains("open");
+      panel.classList.toggle("open", open);
+    }
+
+    function initSupportControls() {
+      const sel = document.getElementById("sup-add-seat");
+      sel.innerHTML = "";
+      for (let i = 1; i <= CFG.SEAT_COUNT; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `${i} 號`;
+        sel.appendChild(opt);
+      }
+    }
+
+    function loadLocalMemo() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(SUP.SUPPORT_MEMO_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    async function loadSupportRosterForTeacher() {
+      const statusEl = document.getElementById("support-mgr-status");
+      const remote = await SUP.loadSupportRoster(true);
+      if (Array.isArray(remote)) {
+        supportTokensDraft = Array.from(new Set(remote.length ? remote : SUP.DEFAULT_SUPPORT_TOKENS));
+        statusEl.className = "support-status-bar ok";
+        statusEl.textContent = `☁️ 已連線至共用雲端名單（共 ${supportTokensDraft.length} 筆匿名 Token）`;
+      } else {
+        try {
+          const local = JSON.parse(localStorage.getItem(SUP.SUPPORT_STORAGE_KEY) || "null");
+          supportTokensDraft = Array.isArray(local) ? local : [...SUP.DEFAULT_SUPPORT_TOKENS];
+        } catch {
+          supportTokensDraft = [...SUP.DEFAULT_SUPPORT_TOKENS];
+        }
+        statusEl.className = "support-status-bar warn";
+        statusEl.textContent = "💻 本機名單模式（使用內建＋本機匿名 Token）";
+      }
+      renderSupportRosterList();
+    }
+
+    function renderSupportRosterList() {
+      const el = document.getElementById("support-roster-list");
+      const memos = loadLocalMemo();
+      el.innerHTML = supportTokensDraft.map((token) => {
+        const memo = memos.find((m) => String(m.token).toLowerCase() === token.toLowerCase());
+        const label = memo ? `${memo.cls} 班 ${memo.seat} 號` : "匿名 Token";
+        return `
+          <div class="support-roster-item">
+            <b>${escapeHtml(label)}</b>
+            <span class="token-code">${escapeHtml(token)}</span>
+            <button type="button" class="btn-refresh" style="padding:3px 8px;font-size:0.78rem;" onclick="removeSupportToken('${escapeHtml(token)}')">移除</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addSupportSeat() {
+      const seat = parseInt(document.getElementById("sup-add-seat").value, 10);
+      const token = SUP.supportSeatToken("402", seat);
+      if (!token) return;
+      if (!supportTokensDraft.includes(token)) supportTokensDraft.push(token);
+      const memos = loadLocalMemo().filter((m) => String(m.token).toLowerCase() !== token);
+      memos.push({ cls: "402", seat, token });
+      localStorage.setItem(SUP.SUPPORT_MEMO_KEY, JSON.stringify(memos));
+      localStorage.setItem(SUP.SUPPORT_STORAGE_KEY, JSON.stringify(supportTokensDraft));
+      renderSupportRosterList();
+    }
+
+    function removeSupportToken(token) {
+      supportTokensDraft = supportTokensDraft.filter((t) => t !== token);
+      localStorage.setItem(SUP.SUPPORT_STORAGE_KEY, JSON.stringify(supportTokensDraft));
+      renderSupportRosterList();
+    }
+
+    async function saveSupportRosterToCloud() {
+      localStorage.setItem(SUP.SUPPORT_STORAGE_KEY, JSON.stringify(supportTokensDraft));
+      const apiKey = CFG.SUPABASE_ANON_KEY || CFG.SUPABASE_PUBLISHABLE_KEY;
+      try {
+        const res = await fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/teacher_set_support_tokens`, {
+          method: "POST",
+          headers: {
+            "apikey": apiKey,
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ pw: teacherPw, p_tokens: supportTokensDraft })
+        });
+        if (res.ok) {
+          alert(`✅ 已同步 ${supportTokensDraft.length} 筆匿名名單至雲端 support_roster！`);
+          return;
+        }
+      } catch {}
+      alert("已儲存於本機瀏覽器生效（雲端同步失敗或尚未設定 RPC）。");
+    }
+  </script>
+</body>
+</html>

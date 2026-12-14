@@ -1037,7 +1037,10 @@
             <div class="sup-only sup-choice-box" id="sup-p1-box"></div>
             <div class="editor-toolbar">
               <span style="font-weight:900;font-size:0.95rem;">🌲 寫出誰、平常在哪裡，以及想交朋友的原因</span>
-              <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p1')">💡 打開靈感小幫手</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p1')">💡 打開靈感小幫手</button>
+                <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet('p1')">📖 看這段範文</button>
+              </div>
             </div>
             <textarea id="inp-p1" class="story-textarea" style="min-height:220px;" placeholder="在這裡寫下第 1 段（背景與起因）……"></textarea>
             <div class="textarea-meta">
@@ -1089,7 +1092,10 @@
               <div class="sup-only sup-choice-box" id="sup-p2-orig-box"></div>
               <div class="editor-toolbar">
                 <span style="font-size:0.86rem;font-weight:800;color:#475569;">寫出牠失落的心情，接在青蛙後面：</span>
-                <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p2_orig')">💡 打開原本結果靈感小幫手</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p2_orig')">💡 打開原本結果靈感小幫手</button>
+                  <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet('p2_orig')">📖 看這格範文</button>
+                </div>
               </div>
               <textarea id="inp-p2_orig" class="story-textarea" style="min-height:150px;"></textarea>
               <div class="textarea-meta">
@@ -1135,7 +1141,7 @@
 
             <div class="editor-toolbar">
               <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p3')">💡 打開轉折靈感小幫手</button>
-              <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet()">📖 看這版範文</button>
+              <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet('p3')">📖 看這版範文</button>
             </div>
 
             <textarea id="inp-p3" class="story-textarea" style="min-height:225px;" placeholder="先寫突然發生什麼危險，再寫小象怎麼用身體優點幫忙（加上動作與 1 句喊話），最後寫危機解除了……"></textarea>
@@ -1169,7 +1175,10 @@
             <div class="sup-only sup-choice-box" id="sup-p4-box"></div>
             <div class="editor-toolbar">
               <span style="font-weight:900;font-size:0.95rem;">🎉 寫出大家對小象改觀與感謝的話</span>
-              <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p4')">💡 打開結尾靈感小幫手</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('p4')">💡 打開結尾靈感小幫手</button>
+                <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet('p4')">📖 看這段範文</button>
+              </div>
             </div>
             <textarea id="inp-p4" class="story-textarea" style="min-height:175px;" placeholder="經過這件事，動物們對小象完全改觀……"></textarea>
             <div class="textarea-meta">
@@ -1587,7 +1596,10 @@
           <p class="guide-text">${escapeHtml(a.prompt)}</p>
           <div class="sup-only sup-choice-box" id="sup-box-${a.key}"></div>
           <div class="editor-toolbar">
-            <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('${a.key}')">💡 打開「${escapeHtml(a.name)}靈感小幫手」</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="helper-trigger-btn" onclick="openHelperSheet('${a.key}')">💡 打開「${escapeHtml(a.name)}靈感小幫手」</button>
+              <button type="button" class="helper-trigger-btn amber" onclick="openSampleSheet('${a.key}')">📖 看這格範文</button>
+            </div>
             <button type="button" class="mini-btn" onclick="switchP2Tab('${nextTabs[a.key]}')">${nextLabels[a.key]}</button>
           </div>
           <textarea id="inp-${a.key}" class="story-textarea" style="min-height:155px;" placeholder="${escapeHtml(a.placeholder)}"></textarea>
@@ -1808,19 +1820,48 @@
       document.getElementById("sheet-backdrop").classList.add("open");
     }
 
-    function openSampleSheet() {
-      const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+    function openSampleSheet(sectionKey = "p3") {
       document.getElementById("sheet-toast").classList.remove("show");
-      document.getElementById("sheet-title").textContent = `📖 「${ver.name}」範文參考`;
+      let title = "📖 段落範文參考";
+      let note = "";
+      let sampleText = "";
+
+      if (sectionKey === "p1") {
+        title = "📖 第 1 段｜背景與起因範文";
+        note = "寫法亮點：先交代小象平常在哪裡、做什麼（背景），再點出牠想交朋友、鼓起勇氣去問大家（起因）。";
+        sampleText = CFG.P1_HELP.starter || "";
+      } else if (["p2_rabbit", "p2_monkey", "p2_frog"].includes(sectionKey)) {
+        const a = CFG.P2_HELP.animals.find((x) => x.key === sectionKey);
+        if (!a) return;
+        title = `📖 第 2 段｜遇到${a.name}範文`;
+        note = `寫法亮點：用順序連接詞起頭，加上${a.name}生動的動作表情與完整全形引號「」，說出拒絕的理由。`;
+        sampleText = a.starter || "";
+      } else if (sectionKey === "p2_orig") {
+        title = "📖 第 2 段｜原本結果範文";
+        note = "寫法亮點：接在青蛙拒絕之後，用 1～2 句交代小象接連失敗後失落、孤單的心情。";
+        sampleText = CFG.P2_HELP.origStarter || "";
+      } else if (sectionKey === "p4") {
+        const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || CFG.POWERS[0];
+        title = "📖 第 4 段｜結尾範文";
+        note = "寫法亮點：以「經過這件事，」開頭，帶入第 12 課結尾回扣句，再加上動物們稱讚與感謝小象的對話！";
+        sampleText = `經過這件事，動物們對小象完全改觀。${pObj.l12Sentence}牠們圍著小象開心的說：「無論你的外形如何，我們都很願意當你的朋友。你是我們心中的大英雄！」`;
+      } else {
+        const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
+        title = `📖 「${ver.name}」範文參考`;
+        note = ver.sampleNote || "";
+        sampleText = ver.sampleParagraph || "";
+      }
+
+      document.getElementById("sheet-title").textContent = title;
       document.getElementById("sheet-body").innerHTML = `
         <div style="font-size:0.9rem;color:#92400e;background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:10px;margin-bottom:12px;line-height:1.65;font-weight:800;">
-          ${escapeHtml(ver.sampleNote || "")}
+          ${escapeHtml(note)}
         </div>
         <div class="ref-peek-body" style="margin-top:0;font-size:1.02rem;line-height:1.9;">
-          ${escapeHtml(ver.sampleParagraph || "")}
+          ${escapeHtml(sampleText)}
         </div>
         <div class="ref-peek-note" style="margin-top:10px;">
-          提示：讀一讀範文怎麼寫「危機 ➜ 小象用身體優點出手 ➜ 危機解除」，看完關閉抽屜後再用自己的話寫進文章裡！
+          提示：讀一讀範文的寫法結構與動作語氣，看完關閉視窗後再用自己的話寫進文章裡！
         </div>
       `;
       document.getElementById("sheet-backdrop").classList.add("open");

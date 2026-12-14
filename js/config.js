@@ -6,13 +6,13 @@ window.UNEXPECTED_CONFIG = {
   FUNCTION_NAME: "unexpected-story-essay",
   SEAT_COUNT: 29,
   STORAGE_PREFIX: "unexpected_story_v1_draft_",
-  REJECT_COMIC: "assets/comics/elephant-reject.png",
+  REJECT_COMIC: "assets/comics/elephant-reject.jpg",
   AUDIO_DIR: "assets/audio/",
 
   // 第一部分：《戴斗笠的地藏》故事解構
   JIZO_STORY: {
     title: "十二、《戴斗笠的地藏》",
-    comicImage: "assets/comics/jizo-story.png",
+    comicImage: "assets/comics/jizo-story.jpg",
     subtitle: "老爺爺先接連失敗，最後卻因為一個善舉，讓結局出現 180 度大轉變！",
     stages: [
       {
@@ -222,7 +222,7 @@ window.UNEXPECTED_CONFIG = {
       id: "A",
       name: "版本 A｜猛虎來襲",
       shortTag: "猛虎來襲",
-      comicImage: "assets/comics/twist-tiger.png",
+      comicImage: "assets/comics/twist-tiger.jpg",
       audioId: "twist_tiger",
       recommendedPower: "size",
       summary: "兇猛的老虎突然現身找獵物，小象挺身運用龐大體型，怒吼加上甩鼻子趕走老虎。",
@@ -252,7 +252,7 @@ window.UNEXPECTED_CONFIG = {
       id: "B",
       name: "版本 B｜森林大火",
       shortTag: "森林大火",
-      comicImage: "assets/comics/twist-fire.png",
+      comicImage: "assets/comics/twist-fire.jpg",
       audioId: "twist_fire",
       recommendedPower: "trunk",
       summary: "森林草叢起火冒濃煙，兔、猴、蛙滅不了火；小象衝到湖邊用長鼻子吸滿水，噴出大水柱滅火。",
@@ -281,7 +281,7 @@ window.UNEXPECTED_CONFIG = {
       id: "C",
       name: "版本 C｜巨石擋路",
       shortTag: "巨石擋路",
-      comicImage: "assets/comics/twist-boulder.png",
+      comicImage: "assets/comics/twist-boulder.jpg",
       audioId: "twist_boulder",
       recommendedPower: "weight",
       summary: "一顆大巨石滾下來堵住路口和兔子洞口，大家合推也推不動；小象靠重體重與大力氣頂開巨石。",
@@ -311,7 +311,7 @@ window.UNEXPECTED_CONFIG = {
       id: "D",
       name: "版本 D｜河水暴漲",
       shortTag: "河水暴漲",
-      comicImage: "assets/comics/twist-flood.png",
+      comicImage: "assets/comics/twist-flood.jpg",
       audioId: "twist_flood",
       recommendedPower: "size",
       summary: "大雨過後河水暴漲沖斷木橋，兔、猴、蛙受困河邊；小象踩進河水當成穩固橋樑，背著大家安全渡河。",

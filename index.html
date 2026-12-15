@@ -1828,7 +1828,7 @@
 
       if (sectionKey === "p1") {
         title = "📖 第 1 段｜背景與起因範文";
-        note = "寫法亮點：先交代小象平常在哪裡、做什麼（背景），再點出牠想交朋友、鼓起勇氣去問大家（起因）。";
+        note = "寫法亮點：先交代時間、地點，以及小象的長相和心情（背景），再點出牠好想交朋友、鼓起勇氣去問大家（起因）。";
         sampleText = CFG.P1_HELP.starter || "";
       } else if (["p2_rabbit", "p2_monkey", "p2_frog"].includes(sectionKey)) {
         const a = CFG.P2_HELP.animals.find((x) => x.key === sectionKey);
@@ -1843,8 +1843,8 @@
       } else if (sectionKey === "p4") {
         const pObj = CFG.POWERS.find((x) => x.id === draft.powerId) || CFG.POWERS[0];
         title = "📖 第 4 段｜結尾範文";
-        note = "寫法亮點：以「經過這件事，」開頭，帶入第 12 課結尾回扣句，再加上動物們稱讚與感謝小象的對話！";
-        sampleText = `經過這件事，動物們對小象完全改觀。${pObj.l12Sentence}牠們圍著小象開心的說：「無論你的外形如何，我們都很願意當你的朋友。你是我們心中的大英雄！」`;
+        note = "寫法亮點：以「經過這件事，」開頭，帶入第 12 課結尾回扣句，再加上動物們紅著臉道歉、歡呼與小象感動的樣子！";
+        sampleText = `經過這件事，動物們對小象完全改觀。${pObj.l12Sentence}牠們紅著臉向小象道歉，又開心地圍在旁邊歡呼：「對不起，以前是我們錯了！我們好想跟你當朋友！」小象聽了感動得笑彎了眼睛，從此大家每天都快樂地玩在一起。`;
       } else {
         const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
         title = `📖 「${ver.name}」範文參考`;

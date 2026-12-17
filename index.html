@@ -2622,6 +2622,52 @@
       }
     }
 
+    async function rescueAllLocalDraftsToCloud() {
+      const showReport = new URLSearchParams(window.location.search).get("rescue") === "1";
+      const foundLocalSeats = [];
+      const rescued = [];
+      for (let s = 1; s <= CFG.SEAT_COUNT; s++) {
+        let localDraft = null;
+        try {
+          const raw = localStorage.getItem(`${CFG.STORAGE_PREFIX}${s}`);
+          if (!raw) continue;
+          localDraft = GRADER.normalizeDraft(JSON.parse(raw));
+        } catch {
+          continue;
+        }
+        const localChars = draftCharCount(localDraft);
+        if (localChars === 0) continue;
+        foundLocalSeats.push({ seat: s, chars: localChars });
+        if (s === currentSeat && !showReport) continue;
+
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+            body: JSON.stringify({ action: "load", seat: s })
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const cloudDraft = GRADER.normalizeDraft((data && data.draft) || {});
+          const cloudChars = draftCharCount(cloudDraft);
+          if (cloudChars === 0) {
+            const uploaded = await saveCloudDraft({ seatOverride: s, draftOverride: localDraft, force: true });
+            if (uploaded) rescued.push({ seat: s, chars: localChars });
+          }
+        } catch {}
+      }
+
+      if (showReport) {
+        if (rescued.length > 0) {
+          alert(`🆘 本平板草稿掃描完成！\n已自動救回並上傳雲端：${rescued.map((x) => `${x.seat}號(${x.chars}字)`).join("、")}\n（雲端已有資料的座號均已保護不覆蓋）`);
+        } else if (foundLocalSeats.length > 0) {
+          alert(`📦 本平板找到 ${foundLocalSeats.map((x) => `${x.seat}號(${x.chars}字)`).join("、")} 的本機紀錄，皆已存在雲端中（無遺漏）。`);
+        } else {
+          alert("ℹ️ 這台平板的 Safari 本機紀錄內沒有找到任何草稿。");
+        }
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", async () => {
       renderPage1();
       renderHelpersStatic();
@@ -2631,6 +2677,7 @@
       initSeatDropdown();
       await SUP.loadSupportRoster();
       applySupportVisibility(currentSeat);
+      rescueAllLocalDraftsToCloud();
     });
 
     document.addEventListener("visibilitychange", () => {

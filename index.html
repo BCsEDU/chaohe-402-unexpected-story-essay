@@ -95,7 +95,61 @@
       font-weight: 900;
       background: #fff;
       color: #0f172a;
+      transition: all 0.15s;
     }
+    .seat-select.need-seat {
+      border: 2.5px solid #d97706;
+      background: #fffbeb;
+      color: #92400e;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    }
+    .seat-lock-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 16px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px solid #f59e0b;
+      color: #78350f;
+      font-size: 0.96rem;
+      font-weight: 900;
+    }
+    .seat-lock-banner.show { display: flex; }
+    .seat-pick-cta {
+      min-height: 42px;
+      padding: 7px 16px;
+      border-radius: 11px;
+      border: none;
+      background: #d97706;
+      color: #fff;
+      font-size: 0.94rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.24);
+    }
+    .seat-pick-cta:hover { background: #b45309; }
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-pick-btn {
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .seat-pick-btn:hover { background: #f0fdfa; border-color: #0f766e; color: #0f766e; }
     .meta-pill {
       font-size: 0.8rem;
       font-weight: 800;
@@ -298,6 +352,13 @@
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    .text-input.seat-locked, .story-textarea.seat-locked {
+      background: #f1f5f9;
+      border-style: dashed;
+      border-color: #f59e0b;
+      color: #64748b;
+      cursor: not-allowed;
     }
     .story-textarea { min-height: 185px; resize: vertical; }
     .textarea-meta {
@@ -899,7 +960,7 @@
     }
     @media print {
       body { background: #fff; padding: 0; }
-      .app-header, .pager-nav, .wizard-page, .page-footer, #img-modal, #sheet-backdrop { display: none !important; }
+      .app-header, .seat-lock-banner, .pager-nav, .wizard-page, .page-footer, #img-modal, #sheet-backdrop, #seat-modal { display: none !important; }
       #preview-modal { position: static; display: block !important; background: none; padding: 0; }
       #preview-modal .modal-card { box-shadow: none; max-height: none; border: none; padding: 0; }
       .preview-toolbar, .modal-head button { display: none !important; }
@@ -926,6 +987,12 @@
         <a href="teacher.html" class="mini-btn icon-only" title="教師後台">👨‍🏫</a>
       </div>
     </header>
+
+    <!-- 未選座號鎖定提示列 -->
+    <div class="seat-lock-banner show" id="seat-lock-banner">
+      <span>🔒 寫作區已暫時鎖定：請先選取你的座號（1～29 號），選好就能開始打字並自動存檔！</span>
+      <button type="button" class="seat-pick-cta" onclick="openSeatPickerModal()">🪑 立即選座號</button>
+    </div>
 
     <!-- 單列 6 頁換頁導覽列 -->
     <nav class="pager-nav" id="pager-nav">
@@ -1300,6 +1367,18 @@
     </div>
   </div>
 
+  <!-- 1～29 號快選座號彈窗 -->
+  <div class="modal-backdrop" id="seat-modal" onclick="if(event.target===this) closeSeatPickerModal()">
+    <div class="modal-card" style="max-width:560px;" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title">
+      <div class="modal-head">
+        <h3 id="seat-modal-title" style="font-size:1.12rem;font-weight:900;color:#b45309;">🪑 請先選取你的座號，再開始打字喔！</h3>
+        <button type="button" class="zoom-btn" onclick="closeSeatPickerModal()">✕ 關閉</button>
+      </div>
+      <div style="font-size:0.92rem;font-weight:800;color:#475569;margin-bottom:6px;">點一下你的座號（1～29 號），就會馬上解鎖打字框並自動儲存草稿：</div>
+      <div class="seat-grid" id="seat-picker-grid"></div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/support.js"></script>
@@ -1320,8 +1399,57 @@
     let saveTimer = null;
     let toastTimer = null;
     let sectionFeedbackCache = { p1: null, p2: null, p3: null, p4: null };
+    const EDITABLE_INPUT_IDS = ["inp-title", "inp-p1", "inp-p2_rabbit", "inp-p2_monkey", "inp-p2_frog", "inp-p2_orig", "inp-p3", "inp-p4"];
 
     let draft = GRADER.normalizeDraft({});
+
+    function renderSeatPickerGrid() {
+      const grid = document.getElementById("seat-picker-grid");
+      if (!grid) return;
+      grid.innerHTML = Array.from({ length: CFG.SEAT_COUNT }, (_, idx) => {
+        const s = idx + 1;
+        return `<button type="button" class="seat-pick-btn" onclick="pickSeatFromModal(${s})">${s} 號</button>`;
+      }).join("");
+    }
+
+    function openSeatPickerModal() {
+      const modal = document.getElementById("seat-modal");
+      if (modal) modal.classList.add("open");
+    }
+
+    function closeSeatPickerModal() {
+      const modal = document.getElementById("seat-modal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function pickSeatFromModal(seat) {
+      const sel = document.getElementById("student-seat");
+      if (sel) sel.value = String(seat);
+      closeSeatPickerModal();
+      switchSeat(seat);
+    }
+
+    function requireSeatForEditing() {
+      if (currentSeat > 0) return true;
+      closeHelperSheet();
+      openSeatPickerModal();
+      return false;
+    }
+
+    function updateSeatLockUI() {
+      const locked = !currentSeat;
+      const sel = document.getElementById("student-seat");
+      if (sel) sel.classList.toggle("need-seat", locked);
+      const banner = document.getElementById("seat-lock-banner");
+      if (banner) banner.classList.toggle("show", locked);
+      EDITABLE_INPUT_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.readOnly = locked;
+        el.classList.toggle("seat-locked", locked);
+        el.setAttribute("aria-disabled", locked ? "true" : "false");
+      });
+    }
 
     function escapeHtml(str) {
       return String(str || "")
@@ -1357,6 +1485,7 @@
     }
 
     function insertAtCursor(textareaId, text, closeAfter = false) {
+      if (!requireSeatForEditing()) return;
       const el = document.getElementById(textareaId);
       if (!el) return;
       const start = el.selectionStart ?? el.value.length;
@@ -1375,6 +1504,7 @@
     }
 
     function insertDialogueTemplate(textareaId, before, after) {
+      if (!requireSeatForEditing()) return;
       const el = document.getElementById(textareaId);
       if (!el) return;
       const start = el.selectionStart ?? el.value.length;
@@ -1454,6 +1584,7 @@
         opt.textContent = `${i} 號`;
         sel.appendChild(opt);
       }
+      renderSeatPickerGrid();
       sel.addEventListener("change", () => switchSeat(parseInt(sel.value, 10) || 0));
 
       const urlSeat = parseInt(new URLSearchParams(window.location.search).get("seat") || "0", 10);
@@ -1462,8 +1593,9 @@
       if (initVal) {
         sel.value = String(initVal);
         switchSeat(initVal);
-      } else if (SUP.getUrlSupportParam() === "preview") {
-        applySupportVisibility(0);
+      } else {
+        updateSeatLockUI();
+        if (SUP.getUrlSupportParam() === "preview") applySupportVisibility(0);
       }
     }
 
@@ -1478,10 +1610,13 @@
     async function switchSeat(seat) {
       currentSeat = seat;
       if (seat > 0) localStorage.setItem("unexpected_last_seat", String(seat));
+      updateSeatLockUI();
       applySupportVisibility(seat);
       resetAllReportPanels();
 
       if (!seat) {
+        draft = GRADER.normalizeDraft({});
+        syncFormFromDraft();
         document.getElementById("save-meta").textContent = "尚未選座號";
         return;
       }
@@ -1611,6 +1746,7 @@
     }
 
     function pickTitle(t) {
+      if (!requireSeatForEditing()) return;
       draft.title = t;
       document.getElementById("inp-title").value = t;
       onDraftChanged();
@@ -1934,6 +2070,7 @@
     }
 
     function applySupChoice(key, idx) {
+      if (!requireSeatForEditing()) return;
       const ver = CFG.TWIST_VERSIONS.find((v) => v.id === draft.twistVersion) || CFG.TWIST_VERSIONS[0];
       const map = {
         p1: CFG.P1_HELP.supportStarters,
@@ -1970,18 +2107,36 @@
     }
 
     function bindInputListeners() {
+      const blockUnselected = (e) => {
+        if (currentSeat > 0) return false;
+        e.preventDefault();
+        if (e.target && typeof e.target.blur === "function") e.target.blur();
+        openSeatPickerModal();
+        return true;
+      };
+      EDITABLE_INPUT_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        ["focus", "click", "beforeinput", "keydown", "paste", "drop"].forEach((evName) => {
+          el.addEventListener(evName, (e) => blockUnselected(e));
+        });
+      });
+
       document.getElementById("inp-title").addEventListener("input", (e) => {
+        if (blockUnselected(e)) { e.target.value = draft.title || ""; return; }
         draft.title = e.target.value;
         onDraftChanged();
       });
       ["p1", "p3", "p4"].forEach((k) => {
         document.getElementById(`inp-${k}`).addEventListener("input", (e) => {
+          if (blockUnselected(e)) { e.target.value = draft[k] || ""; return; }
           draft[k] = e.target.value;
           onDraftChanged();
         });
       });
       ["p2_rabbit", "p2_monkey", "p2_frog", "p2_orig"].forEach((k) => {
         document.getElementById(`inp-${k}`).addEventListener("input", (e) => {
+          if (blockUnselected(e)) { e.target.value = draft[k] || ""; return; }
           draft[k] = e.target.value;
           syncCombinedP2();
           onDraftChanged();

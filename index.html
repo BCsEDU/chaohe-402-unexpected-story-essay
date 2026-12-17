@@ -79,6 +79,8 @@
       border-radius: 999px;
     }
     .status-pill.local { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+    .status-pill.saving { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
+    .status-pill.warn { color: #9a3412; background: #fff7ed; border-color: #fdba74; }
 
     .header-controls {
       display: flex;
@@ -974,7 +976,7 @@
     <header class="app-header">
       <div class="header-brand">
         <h1>🐘 意想不到的故事</h1>
-        <span id="cloud-status" class="status-pill local">🟢 本機自動儲存</span>
+        <span id="cloud-status" class="status-pill warn">🟡 請先選座號</span>
       </div>
       <div class="header-controls">
         <select id="student-seat" class="seat-select" aria-label="選擇座號">
@@ -982,6 +984,7 @@
         </select>
         <span class="meta-pill" id="save-meta">尚未選座號</span>
         <span class="meta-pill" id="live-char-meta">0 字</span>
+        <button type="button" class="mini-btn" id="btn-top-save" onclick="manualSaveDraft()">💾 儲存</button>
         <button type="button" class="mini-btn highlight" onclick="openPreviewModal()">✨ 預覽</button>
         <a href="slides.html" class="mini-btn icon-only" title="課堂簡報">📽️ 簡報</a>
         <a href="teacher.html" class="mini-btn icon-only" title="教師後台">👨‍🏫</a>
@@ -1397,11 +1400,36 @@
     let previewFontSize = 20;
     let isVerticalPreview = false;
     let saveTimer = null;
+    let cloudSaveTimer = null;
+    let cloudSaveInFlight = false;
+    let cloudSaveQueued = false;
+    let lastCloudSavedHash = "";
+    let hasUnsavedCloudChanges = false;
     let toastTimer = null;
     let sectionFeedbackCache = { p1: null, p2: null, p3: null, p4: null };
     const EDITABLE_INPUT_IDS = ["inp-title", "inp-p1", "inp-p2_rabbit", "inp-p2_monkey", "inp-p2_frog", "inp-p2_orig", "inp-p3", "inp-p4"];
 
     let draft = GRADER.normalizeDraft({});
+
+    function setCloudStatus(state, text) {
+      const pill = document.getElementById("cloud-status");
+      if (!pill) return;
+      pill.textContent = text;
+      pill.className = "status-pill" + (state === "saving" ? " saving" : (state === "offline" || state === "idle") ? " warn" : "");
+    }
+
+    function draftCharCount(d) {
+      const norm = GRADER.normalizeDraft(d || {});
+      return [norm.title, norm.p1, norm.p2, norm.p3, norm.p4].join("").replace(/\s+/g, "").length;
+    }
+
+    function computeDraftHash(d) {
+      const norm = GRADER.normalizeDraft(d || {});
+      return JSON.stringify([
+        norm.title, norm.twistVersion, norm.powerId,
+        norm.p1, norm.p2_rabbit, norm.p2_monkey, norm.p2_frog, norm.p2_orig, norm.p2, norm.p3, norm.p4
+      ]);
+    }
 
     function renderSeatPickerGrid() {
       const grid = document.getElementById("seat-picker-grid");
@@ -1529,6 +1557,10 @@
       closeHelperSheet();
       SUP.stopAudio();
       saveLocalDraft();
+      if (currentSeat > 0 && hasUnsavedCloudChanges) {
+        clearTimeout(cloudSaveTimer);
+        saveCloudDraft();
+      }
       for (let i = 1; i <= 6; i++) {
         document.getElementById(`page-${i}`).style.display = i === target ? "block" : "none";
       }
@@ -1544,6 +1576,10 @@
       document.querySelectorAll(".p2-subpanel").forEach((panel) => {
         panel.classList.toggle("active", panel.id === `subpanel-${subKey}`);
       });
+      if (currentSeat > 0 && hasUnsavedCloudChanges) {
+        clearTimeout(cloudSaveTimer);
+        saveCloudDraft();
+      }
     }
 
     function updatePagerUI() {
@@ -1608,6 +1644,16 @@
     }
 
     async function switchSeat(seat) {
+      const prevSeat = currentSeat;
+      const prevDraftSnap = (prevSeat > 0 && prevSeat !== seat && hasUnsavedCloudChanges)
+        ? JSON.parse(JSON.stringify(draft))
+        : null;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveQueued = false;
+      if (prevDraftSnap) {
+        saveCloudDraft({ seatOverride: prevSeat, draftOverride: prevDraftSnap, keepalive: true, force: true });
+      }
+
       currentSeat = seat;
       if (seat > 0) localStorage.setItem("unexpected_last_seat", String(seat));
       updateSeatLockUI();
@@ -1615,6 +1661,9 @@
       resetAllReportPanels();
 
       if (!seat) {
+        lastCloudSavedHash = "";
+        hasUnsavedCloudChanges = false;
+        setCloudStatus("idle", "🟡 請先選座號");
         draft = GRADER.normalizeDraft({});
         syncFormFromDraft();
         document.getElementById("save-meta").textContent = "尚未選座號";
@@ -1622,10 +1671,13 @@
       }
 
       let loadedLocal = false;
+      let localUpdatedMs = 0;
       try {
         const raw = localStorage.getItem(`${CFG.STORAGE_PREFIX}${seat}`);
         if (raw) {
-          draft = GRADER.normalizeDraft(JSON.parse(raw));
+          const parsed = JSON.parse(raw);
+          draft = GRADER.normalizeDraft(parsed);
+          localUpdatedMs = Date.parse(parsed.updated_at || "") || 0;
           loadedLocal = true;
         } else {
           draft = GRADER.normalizeDraft({});
@@ -1633,9 +1685,13 @@
       } catch {
         draft = GRADER.normalizeDraft({});
       }
+      const localChars = draftCharCount(draft);
       syncFormFromDraft();
       loadSectionFeedbackLocal(seat);
+      lastCloudSavedHash = "";
+      hasUnsavedCloudChanges = localChars > 0;
       document.getElementById("save-meta").textContent = loadedLocal ? `已載入 ${seat} 號` : `${seat} 號就緒`;
+      setCloudStatus("saving", "🟡 同步雲端中…");
 
       try {
         const res = await fetch(API_URL, {
@@ -1643,22 +1699,41 @@
           headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
           body: JSON.stringify({ action: "load", seat })
         });
+        if (currentSeat !== seat) return;
         if (res.ok) {
           const data = await res.json();
-          const pill = document.getElementById("cloud-status");
-          pill.textContent = "🟢 雲端同步";
-          pill.classList.remove("local");
-          if (data && data.draft && Object.keys(data.draft).length > 0 && !loadedLocal) {
-            draft = GRADER.normalizeDraft(data.draft);
+          if (currentSeat !== seat) return;
+          const cloudDraft = GRADER.normalizeDraft((data && data.draft) || {});
+          const cloudChars = draftCharCount(cloudDraft);
+          const cloudUpdatedMs = Date.parse((data && data.updated_at) || "") || 0;
+
+          if (localChars > 0 && (cloudChars === 0 || localUpdatedMs > cloudUpdatedMs + 2000)) {
+            await saveCloudDraft({ force: true });
+          } else if (cloudChars > 0) {
+            draft = cloudDraft;
             syncFormFromDraft();
-            document.getElementById("save-meta").textContent = `已同步 ${seat} 號`;
+            saveLocalDraft(data.updated_at || new Date().toISOString());
+            lastCloudSavedHash = computeDraftHash(draft);
+            hasUnsavedCloudChanges = false;
+            setCloudStatus("synced", "☁️ 已同步雲端");
+            document.getElementById("save-meta").textContent = `☁️ 已同步 ${seat} 號`;
+          } else {
+            lastCloudSavedHash = computeDraftHash(draft);
+            hasUnsavedCloudChanges = false;
+            setCloudStatus("synced", "🟢 雲端就緒");
           }
           if (data && data.feedback_text) {
             const rep = GRADER.grade(draft, { isSupport: SUP.getMode() });
             showReportPanel(rep, data.feedback_text);
           }
+          return;
         }
       } catch {}
+
+      if (currentSeat === seat) {
+        hasUnsavedCloudChanges = localChars > 0;
+        setCloudStatus("offline", localChars > 0 ? "🟠 暫存本機（連線後補傳）" : "🟠 離線模式");
+      }
     }
 
     // ==================== 第 1 頁：本課故事 ====================
@@ -2159,44 +2234,112 @@
       updatePagerUI();
     }
 
+    function scheduleCloudSave(delayMs = 2000) {
+      if (!currentSeat) return;
+      hasUnsavedCloudChanges = true;
+      setCloudStatus("saving", "🟡 準備自動儲存…");
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => { saveCloudDraft(); }, delayMs);
+    }
+
+    async function saveCloudDraft(opts = {}) {
+      const { force = false, keepalive = false, seatOverride = 0, draftOverride = null } = opts;
+      const seatSnap = seatOverride || currentSeat;
+      if (!seatSnap) return false;
+      const draftSnap = GRADER.normalizeDraft(draftOverride || JSON.parse(JSON.stringify(draft)));
+      const isSupSnap = seatOverride ? SUP.checkIsSupportStudent("402", seatOverride) : SUP.getMode();
+      const hash = computeDraftHash(draftSnap);
+      if (!force && !seatOverride && hash === lastCloudSavedHash) {
+        hasUnsavedCloudChanges = false;
+        return true;
+      }
+      if (!force && draftCharCount(draftSnap) === 0) return false;
+
+      const trackLock = !keepalive && !seatOverride;
+      if (cloudSaveInFlight && trackLock) {
+        cloudSaveQueued = true;
+        return false;
+      }
+      if (trackLock) {
+        cloudSaveInFlight = true;
+        setCloudStatus("saving", "🟡 雲端儲存中…");
+      }
+
+      const rep = GRADER.grade(draftSnap, { isSupport: isSupSnap });
+      let ok = false;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          keepalive: Boolean(keepalive),
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({
+            action: "save",
+            seat: seatSnap,
+            is_support: isSupSnap,
+            draft: draftSnap,
+            assembled_text: GRADER.assembleFullStory(draftSnap, true),
+            rule_report: rep
+          })
+        });
+        if (res.ok) {
+          ok = true;
+          if (currentSeat === seatSnap) {
+            lastCloudSavedHash = hash;
+            if (!cloudSaveQueued) hasUnsavedCloudChanges = false;
+            const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" });
+            setCloudStatus("synced", `☁️ 已雲端儲存 ${nowStr}`);
+            document.getElementById("save-meta").textContent = `☁️ ${seatSnap} 號 ${nowStr}`;
+          }
+        }
+      } catch {} finally {
+        if (trackLock) {
+          cloudSaveInFlight = false;
+          if (cloudSaveQueued) {
+            cloudSaveQueued = false;
+            saveCloudDraft();
+          }
+        }
+      }
+
+      if (!ok && currentSeat === seatSnap) {
+        hasUnsavedCloudChanges = true;
+        setCloudStatus("offline", "🟠 暫存本機（連線後補傳）");
+      }
+      return ok;
+    }
+
     function onDraftChanged() {
       updateLiveStats();
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveLocalDraft, 400);
+      scheduleCloudSave(2000);
     }
 
-    function saveLocalDraft() {
+    function saveLocalDraft(isoOverride = "") {
       if (!currentSeat) return;
+      if (!isoOverride && !hasUnsavedCloudChanges) return;
       try {
-        const payload = { ...draft, is_support: SUP.getMode(), updated_at: new Date().toISOString() };
+        const payload = { ...draft, is_support: SUP.getMode(), updated_at: isoOverride || new Date().toISOString() };
         localStorage.setItem(`${CFG.STORAGE_PREFIX}${currentSeat}`, JSON.stringify(payload));
+        if (!hasUnsavedCloudChanges) return;
         document.getElementById("save-meta").textContent =
-          `✅ ${currentSeat} 號 ${new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" })}`;
+          `💾 ${currentSeat} 號 ${new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" })}`;
       } catch {}
     }
 
     async function manualSaveDraft() {
       if (!currentSeat) {
-        alert("請先在上方選擇你的座號（1～29 號）！");
+        openSeatPickerModal();
         return;
       }
-      saveLocalDraft();
-      const rep = GRADER.grade(draft, { isSupport: SUP.getMode() });
-      try {
-        await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
-          body: JSON.stringify({
-            action: "save",
-            seat: currentSeat,
-            is_support: SUP.getMode(),
-            draft,
-            assembled_text: GRADER.assembleFullStory(draft, true),
-            rule_report: rep
-          })
-        });
-      } catch {}
-      alert(`💾 ${currentSeat} 號草稿已儲存！`);
+      saveLocalDraft(new Date().toISOString());
+      clearTimeout(cloudSaveTimer);
+      const ok = await saveCloudDraft({ force: true });
+      if (ok) {
+        alert(`☁️ ${currentSeat} 號草稿已同步存到雲端！`);
+      } else {
+        alert("⚠️ 目前網路不穩，已先存在這台平板上，恢復連線會自動補傳！");
+      }
     }
 
     function renderMarkdownSafe(mdText) {
@@ -2349,9 +2492,10 @@
         if (res.ok) {
           const data = await res.json();
           if (data && data.section_feedback) fbText = data.section_feedback;
-          const pill = document.getElementById("cloud-status");
-          pill.textContent = "🟢 雲端同步";
-          pill.classList.remove("local");
+          lastCloudSavedHash = computeDraftHash(draft);
+          hasUnsavedCloudChanges = false;
+          const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" });
+          setCloudStatus("synced", `☁️ 已雲端儲存 ${nowStr}`);
         }
       } catch {}
 
@@ -2425,9 +2569,10 @@
         if (res.ok) {
           const data = await res.json();
           if (data && data.feedback_text) fbText = data.feedback_text;
-          const pill = document.getElementById("cloud-status");
-          pill.textContent = "🟢 雲端同步";
-          pill.classList.remove("local");
+          lastCloudSavedHash = computeDraftHash(draft);
+          hasUnsavedCloudChanges = false;
+          const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" });
+          setCloudStatus("synced", `☁️ 已雲端儲存 ${nowStr}`);
         }
       } catch {}
 
@@ -2486,6 +2631,26 @@
       initSeatDropdown();
       await SUP.loadSupportRoster();
       applySupportVisibility(currentSeat);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && currentSeat > 0 && hasUnsavedCloudChanges) {
+        clearTimeout(cloudSaveTimer);
+        saveLocalDraft();
+        saveCloudDraft({ keepalive: true });
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      if (currentSeat > 0 && hasUnsavedCloudChanges) {
+        clearTimeout(cloudSaveTimer);
+        saveLocalDraft();
+        saveCloudDraft({ keepalive: true });
+      }
+    });
+    window.addEventListener("online", () => {
+      if (currentSeat > 0 && hasUnsavedCloudChanges) {
+        saveCloudDraft({ force: true });
+      }
     });
   </script>
 </body>

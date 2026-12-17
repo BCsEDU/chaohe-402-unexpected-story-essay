@@ -412,12 +412,364 @@ window.UnexpectedStoryGrader = (function () {
     return lines.join("\n");
   }
 
+  function inspectPunct(text, punctIssues) {
+    const str = String(text || "");
+    if (!stripWhitespace(str)) {
+      return { ok: false, empty: true, tip: "還沒動筆喔，寫完會幫你檢查全形標點與「」引號！" };
+    }
+    if (hasHalfWidthPunct(str)) {
+      const tip = "發現半形標點符號（如 , : ! ? .）！請改成全形「，：！？。」。";
+      punctIssues.push(tip);
+      return { ok: false, empty: false, tip };
+    }
+    if (hasDuplicateOrWeirdPunct(str)) {
+      const tip = "有連續重複或誤用的標點符號（例：冒號後接逗號），請檢查順一下。";
+      punctIssues.push(tip);
+      return { ok: false, empty: false, tip };
+    }
+    const quotes = countQuotePairs(str);
+    if (!quotes.balanced) {
+      const tip = "上下引號「」沒有成雙成對喔，檢查哪裡忘了關引號！";
+      punctIssues.push(tip);
+      return { ok: false, empty: false, tip };
+    }
+    return { ok: true, empty: false, tip: "全形標點符號與引號都正確無誤！" };
+  }
+
+  function gradeSection(rawDraft, sectionKey, opts = {}) {
+    const isSupport = Boolean(opts.isSupport);
+    const d = normalizeDraft(rawDraft);
+    const cfg = window.UNEXPECTED_CONFIG;
+    const powers = (cfg && cfg.POWERS) || [];
+    const key = ["p1", "p2", "p3", "p4"].includes(sectionKey) ? sectionKey : "p1";
+    const punctIssues = [];
+    const copyWarnings = [];
+    const checks = [];
+    let title = "";
+    let charCount = 0;
+
+    if (key === "p1") {
+      title = "第 1 段｜背景與起因";
+      charCount = stripWhitespace(d.p1).length;
+      const minP1 = isSupport ? 10 : 20;
+      const lenPassed = charCount >= minP1;
+      checks.push({
+        id: "p1_len",
+        label: "1. 段落字數與畫面",
+        passed: lenPassed,
+        tip: lenPassed
+          ? `寫出具體開頭畫面（共 ${charCount} 字）！`
+          : `目前 ${charCount} 字，目標 ${minP1} 字以上，可以再多描述時間、地點或小象的樣子喔！`
+      });
+
+      const hasBg = /(森林|湖邊|河邊|草地|早晨|早上|一天|平常|孤單|寂寞|小象|耳朵|鼻子|身體)/.test(d.p1);
+      const hasCause = /(朋友|交友|一起玩|鼓起勇氣|想找|詢問|問大家|找大家)/.test(d.p1);
+      const elemPassed = hasBg && hasCause;
+      let elemTip = "背景（地點／樣子／平常做什麼）與起因（想交朋友）都有交代清楚！";
+      if (!hasBg && !hasCause) elemTip = "記得寫出小象「在哪裡、長怎樣／心情」，以及牠「好想交朋友」的起因喔！";
+      else if (!hasBg) elemTip = "已有想交朋友的起因！建議再補一點「時間、地點、小象的長相或孤單心情」。";
+      else if (!hasCause) elemTip = "背景畫面很清楚！別忘了寫出「為什麼走進森林」（例如好想交朋友、鼓起勇氣找大家玩）。";
+      checks.push({
+        id: "p1_elements",
+        label: "2. 背景與起因要素",
+        passed: elemPassed,
+        tip: elemTip
+      });
+
+      const pCheck = inspectPunct(d.p1, punctIssues);
+      checks.push({
+        id: "p1_punct",
+        label: "3. 全形標點與語句",
+        passed: pCheck.ok,
+        tip: pCheck.tip
+      });
+
+      if (!isSupport && cfg && cfg.P1_HELP && isNearCopy(d.p1, cfg.P1_HELP.starter)) {
+        copyWarnings.push("第 1 段（背景與起因）");
+      }
+    } else if (key === "p2") {
+      title = "第 2 段｜經過（三次被拒）與原本結果";
+      charCount = stripWhitespace(d.p2).length;
+      const minEachBox = isSupport ? 5 : 8;
+      const missingBoxes = [];
+      if (stripWhitespace(d.p2_rabbit).length < minEachBox) missingBoxes.push("兔子");
+      if (stripWhitespace(d.p2_monkey).length < minEachBox) missingBoxes.push("猴子");
+      if (stripWhitespace(d.p2_frog).length < minEachBox) missingBoxes.push("青蛙");
+      const animalsPassed = missingBoxes.length === 0;
+      checks.push({
+        id: "p2_animals",
+        label: "1. 三隻動物分格被拒",
+        passed: animalsPassed,
+        tip: animalsPassed
+          ? "兔子、猴子、青蛙拒絕小象的經過都寫得很清楚！"
+          : `還有「${missingBoxes.join("、")}」這幾格還沒寫完整喔！每隻動物建議寫 1～2 句動作與拒絕對話。`
+      });
+
+      const origLen = stripWhitespace(d.p2_orig).length;
+      const minOrig = isSupport ? 5 : 10;
+      const origPassed = origLen >= minOrig;
+      checks.push({
+        id: "p2_orig",
+        label: "2. 原本結果與心情",
+        passed: origPassed,
+        tip: origPassed
+          ? "有接在青蛙後面寫出小象失落難過的樣子！"
+          : `「原本結果」格子目前 ${origLen} 字，補寫小象接連被拒絕後難過孤單的心情（目標 ${minOrig} 字以上）！`
+      });
+
+      const quoteMatches = d.p2.match(/「[^」]{2,}」/g) || [];
+      const plainSayCount = (d.p2.match(/(?:對牠說|對小象說|對大家說|[，。]說：)/g) || []).length;
+      const hasVividVerb = VIVID_DIALOGUE_VERBS.test(d.p2);
+      const minQuotes = isSupport ? 1 : 2;
+      let diagPassed = false;
+      let diagTip = "";
+      if (quoteMatches.length < minQuotes) {
+        diagTip = `第 2 段至少要加入 ${minQuotes} 句動物說話的「……」，故事會更有臨場感！`;
+      } else if (!isSupport && plainSayCount >= 3 && !hasVividVerb) {
+        diagTip = "好多地方都只寫「說」喔！試著加上縮回、倒掛、瞪大眼睛，或換成「喊、嚷、叫」！";
+      } else {
+        diagPassed = true;
+        diagTip = hasVividVerb
+          ? "對話加上了表情與動作，三隻動物的語氣好傳神！"
+          : "已經有用「」寫出動物們的對話囉！";
+      }
+      checks.push({
+        id: "p2_dialogue",
+        label: "3. 對話與表情動作",
+        passed: diagPassed,
+        tip: diagTip
+      });
+
+      const pCheck = inspectPunct(d.p2, punctIssues);
+      const seqHits = ["首先", "先", "接著", "然後", "最後", "於是"].filter((w) => d.p2.includes(w)).length;
+      let seqPassed = false;
+      let seqTip = "";
+      if (!pCheck.ok) {
+        seqTip = pCheck.tip;
+      } else if (seqHits < 2) {
+        seqTip = "建議運用「首先……接著……最後……」串起三隻動物出現的順序，讀起來更順暢！";
+      } else {
+        seqPassed = true;
+        seqTip = "全形標點、引號與順序連接詞都很正確！";
+      }
+      checks.push({
+        id: "p2_punct_seq",
+        label: "4. 標點與順序連接詞",
+        passed: seqPassed,
+        tip: seqTip
+      });
+
+      if (!isSupport && cfg && cfg.P2_HELP) {
+        (cfg.P2_HELP.animals || []).forEach((a) => {
+          if (isNearCopy(d[a.key], a.starter)) copyWarnings.push(`第 2 段（遇到${a.name}）`);
+        });
+        if (isNearCopy(d.p2_orig, cfg.P2_HELP.origStarter)) copyWarnings.push("第 2 段（原本結果）");
+      }
+    } else if (key === "p3") {
+      title = "第 3 段｜意想不到的轉折";
+      charCount = stripWhitespace(d.p3).length;
+      const selectedPower = powers.find((p) => p.id === d.powerId);
+      const hasPowerApplied = hasSelectedPowerApplied(d.p3, d.powerId);
+      const hasFakeTwist = FAKE_TWIST_WORDS.some((fw) => d.p3.includes(fw));
+      let powerPassed = false;
+      let powerTip = "";
+      if (!d.powerId) {
+        powerTip = "請先在左邊選擇一項小象「原本被嫌的缺點」，想好怎麼在危急時派上用場！";
+      } else if (charCount === 0) {
+        powerTip = "第 3 段還沒動筆喔！";
+      } else if (hasFakeTwist && !hasPowerApplied) {
+        powerTip = "送禮物或請吃東西沒有用到小象的身體優點喔！試著改寫牠怎麼用選好的優點救大家。";
+      } else if (!hasPowerApplied) {
+        const pName = selectedPower ? (selectedPower.shortName || selectedPower.label.split("（")[0]) : "身體優點";
+        const pHint = selectedPower && selectedPower.actionHint ? selectedPower.actionHint : "加上具體動作吧！";
+        powerTip = `你前面選了「${pName}」，這段還沒寫出怎麼用到它喔！${pHint}`;
+      } else {
+        powerPassed = true;
+        const pName = selectedPower ? (selectedPower.shortName || selectedPower.label.split("（")[0]) : "身體優點";
+        powerTip = `太棒了！成功把「${pName}」寫進救援轉折裡！`;
+      }
+      checks.push({
+        id: "p3_power",
+        label: "1. 緊扣所選身體優點",
+        passed: powerPassed,
+        tip: powerTip
+      });
+
+      const minP3 = isSupport ? 22 : 55;
+      const richPassed = charCount >= minP3;
+      checks.push({
+        id: "p3_rich",
+        label: "2. 轉折過程充實度",
+        passed: richPassed,
+        tip: richPassed
+          ? `轉折情節緊張有畫面（共 ${charCount} 字）！`
+          : `目前 ${charCount} 字，照「危機出現 → 用優點出手＋喊話 → 危機解除」三步驟寫到 ${minP3} 字以上會更精彩！`
+      });
+
+      const quoteMatches = d.p3.match(/「[^」]{2,}」/g) || [];
+      const hasVividVerb = VIVID_DIALOGUE_VERBS.test(d.p3);
+      const vividPassed = charCount > 0 && (quoteMatches.length >= 1 || hasVividVerb);
+      checks.push({
+        id: "p3_vivid",
+        label: "3. 救援動作與喊話",
+        passed: vividPassed,
+        tip: vividPassed
+          ? "寫出了緊張的動作或小象勇敢喊話的對話！"
+          : "試著補上小象出手時的動作，以及一句勇敢大喊的話「……！」吧！"
+      });
+
+      const pCheck = inspectPunct(d.p3, punctIssues);
+      const hasBudan = d.p3.includes("不但") && d.p3.includes("反而");
+      let punctPassed = false;
+      let punctTip = "";
+      if (!pCheck.ok) {
+        punctTip = pCheck.tip;
+      } else if (!isSupport && !hasBudan) {
+        punctTip = "標點正確！可以加上第 12 課句型「不但沒有……，反而……」，轉折會更有力！";
+      } else {
+        punctPassed = true;
+        punctTip = hasBudan
+          ? "全形標點與引號正確，還運用了「不但……反而……」大轉折句型！"
+          : "全形標點與引號都正確無誤！";
+      }
+      checks.push({
+        id: "p3_punct_budan",
+        label: "4. 標點與第 12 課句型",
+        passed: punctPassed,
+        tip: punctTip
+      });
+
+      if (!isSupport && cfg && (cfg.TWIST_VERSIONS || []).some((v) => isNearCopy(d.p3, v.sampleParagraph))) {
+        copyWarnings.push("第 3 段（轉折）");
+      }
+    } else {
+      title = "第 4 段｜轉折的結果";
+      charCount = stripWhitespace(d.p4).length;
+      const p4Core = d.p4.replace(/^經過這件事[，,]?/, "").trim();
+      const minP4Core = isSupport ? 8 : 18;
+      const lenPassed = stripWhitespace(p4Core).length >= minP4Core;
+      checks.push({
+        id: "p4_len",
+        label: "1. 結局內容篇幅",
+        passed: lenPassed,
+        tip: lenPassed
+          ? `寫出了轉折後的改觀結局（共 ${charCount} 字）！`
+          : `去掉開頭後目前還差一點點，補寫大家怎麼向小象道歉、感謝與和好的畫面吧（核心 ${minP4Core} 字以上）！`
+      });
+
+      const quoteMatches = d.p4.match(/「[^」]{2,}」/g) || [];
+      const diagPassed = quoteMatches.length >= 1;
+      checks.push({
+        id: "p4_dialogue",
+        label: "2. 稱讚或感謝對話",
+        passed: diagPassed,
+        tip: diagPassed
+          ? "有寫進大家向小象道歉、稱讚或感謝的對話！"
+          : "記得用「……」寫一句動物們對小象說的感謝或稱讚的話喔！"
+      });
+
+      const echoPassed = /(改觀|謝謝|感謝|對不起|英雄|朋友|優點|法寶|不但|反而|從此|快樂|開心)/.test(d.p4);
+      checks.push({
+        id: "p4_echo",
+        label: "3. 回扣主題與心情",
+        passed: echoPassed,
+        tip: echoPassed
+          ? "成功呼應前面小象的心願與優點大翻轉，收尾好溫暖！"
+          : "建議加上「改觀、不但……反而……、謝謝、從此快樂玩在一起」等收尾回扣喔！"
+      });
+
+      const pCheck = inspectPunct(d.p4, punctIssues);
+      checks.push({
+        id: "p4_punct",
+        label: "4. 全形標點與引號",
+        passed: pCheck.ok,
+        tip: pCheck.tip
+      });
+
+      if (!isSupport && cfg && cfg.P4_HELP && isNearCopy(d.p4, cfg.P4_HELP.starter)) {
+        copyWarnings.push("第 4 段（轉折的結果）");
+      }
+    }
+
+    const score = checks.filter((c) => c.passed).length;
+    const total = checks.length;
+    const summary = score === total
+      ? `🌟 太棒了！${title} ${total}/${total} 項檢查全數過關（本段 ${charCount} 字）！`
+      : score >= Math.ceil(total / 2)
+        ? `👍 ${title}目前已通過 ${score}/${total} 項（本段 ${charCount} 字），看底下建議再潤飾就更棒！`
+        : `✏️ ${title}目前通過 ${score}/${total} 項（本段 ${charCount} 字），照下面建議補幾句試試看！`;
+
+    return {
+      section: key,
+      title,
+      score,
+      total,
+      charCount,
+      summary,
+      checks,
+      punctIssues,
+      copyWarnings
+    };
+  }
+
+  function buildOfflineSectionFeedbackMarkdown(rawDraft, sectionKey, secReport, noteMsg) {
+    const passed = secReport.checks.filter((c) => c.passed);
+    const missed = secReport.checks.filter((c) => !c.passed);
+    const guideMap = {
+      p1: [
+        "- 可以幫森林加點時間或風景描寫嗎？（例如：陽光暖洋洋的早晨、微風吹過的河邊）",
+        "- 小象看到別的動物玩在一起時，牠的身體姿態或心裡感覺是什麼？（羨慕、孤單還是失落？）"
+      ],
+      p2: [
+        "- 試著幫兔子、猴子、青蛙換成不同的對話位置（先寫誰說、中間寫誰說、最後寫誰說）與表情動作！",
+        "- 每次被拒絕後，小象的眼睛、鼻子或大耳朵有什麼難過的反應？「原本結果」裡可多寫一點心情。"
+      ],
+      p3: [
+        "- 小象發現危機後，當時牠心裡有多緊張？先做了哪兩個連續動作才化險為夷？",
+        "- 加上一句小象大喊的話「……！」，再寫出動物們脫險後鬆一口氣或驚呼的表情！"
+      ],
+      p4: [
+        "- 大家向小象道歉與稱讚時，表情是紅著臉、笑著還是拍手歡呼？記得用「……」寫出來！",
+        "- 小象聽到大家終於願意跟牠當朋友，心裡有多感動或開心？"
+      ]
+    };
+    const qs = guideMap[sectionKey] || guideMap.p1;
+    const lines = [];
+    lines.push(
+      `**🌟 這一段寫得很棒的地方**：${
+        passed.length > 0
+          ? `你的「${secReport.title}」已通過 ${secReport.score}/${secReport.total} 項檢核（本段 ${secReport.charCount} 字）！`
+          : `你已經開始寫「${secReport.title}」囉！`
+      }`
+    );
+    lines.push("");
+    lines.push("**🔍 錯別字、標點與內容小偵探**：");
+    if (missed.length === 0) {
+      lines.push("- 這一段結構與全形標點都過關囉！檢查一下有沒有「牠／他」「的／得／地」「再／在」錯別字就更完美！");
+    } else {
+      missed.forEach((m) => lines.push(`- **${m.label}**：${m.tip}`));
+    }
+    if (secReport.copyWarnings && secReport.copyWarnings.length > 0) {
+      lines.push("- **✍️ 創作原創小提醒**：這段和參考寫法幾乎一模一樣喔！換幾個形容詞、動作或對話，會更像你的專屬故事。");
+    }
+    lines.push("");
+    lines.push("**🧭 秉辰師的引導提問**：");
+    qs.forEach((q) => lines.push(q));
+    if (noteMsg) {
+      lines.push("");
+      lines.push(`*${noteMsg}*`);
+    }
+    return lines.join("\n");
+  }
+
   return {
     normalizeDraft,
     assembleParagraphs,
     assembleFullStory,
     hasSelectedPowerApplied,
     grade,
-    buildOfflineFeedbackMarkdown
+    buildOfflineFeedbackMarkdown,
+    gradeSection,
+    buildOfflineSectionFeedbackMarkdown
   };
 })();

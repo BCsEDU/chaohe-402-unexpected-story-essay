@@ -572,6 +572,30 @@
       width: 100%;
     }
     .btn-secondary:hover { background: #f1f5f9; }
+    .para-grade-bar { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .btn-para-grade {
+      min-height: 48px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(67, 56, 202, 0.22);
+    }
+    .btn-para-grade:hover:not(:disabled) { background: linear-gradient(135deg, #3730a3, #4338ca); }
+    .btn-para-grade:disabled { opacity: 0.65; cursor: wait; }
+    .para-report-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .para-report-head .report-summary { margin-bottom: 0; }
 
     .report-panel {
       margin-top: 18px;
@@ -1048,8 +1072,12 @@
               <span id="count-p1">0 字</span>
             </div>
           </div>
+          <div class="para-grade-bar">
+            <button type="button" class="btn-para-grade" id="btn-grade-p1" onclick="runSectionGrade('p1')">🔍 請秉辰師批改第 1 段＋給建議範例</button>
+          </div>
         </div>
       </div>
+      <div class="report-panel" id="report-panel-p1"></div>
     </section>
 
     <!-- ==================== 第 4 頁：第 2 段（4 個子分頁一次專心寫一格） ==================== -->
@@ -1104,8 +1132,12 @@
               </div>
             </div>
           </div>
+          <div class="para-grade-bar">
+            <button type="button" class="btn-para-grade" id="btn-grade-p2" onclick="runSectionGrade('p2')">🔍 請秉辰師批改第 2 段＋給建議範例</button>
+          </div>
         </div>
       </div>
+      <div class="report-panel" id="report-panel-p2"></div>
     </section>
 
     <!-- ==================== 第 5 頁：第 3 段 大轉折（綁定所選身體優點） ==================== -->
@@ -1150,8 +1182,12 @@
               <span id="count-p3">0 字</span>
             </div>
           </div>
+          <div class="para-grade-bar">
+            <button type="button" class="btn-para-grade" id="btn-grade-p3" onclick="runSectionGrade('p3')">🔍 請秉辰師批改第 3 段＋給建議範例</button>
+          </div>
         </div>
       </div>
+      <div class="report-panel" id="report-panel-p3"></div>
     </section>
 
     <!-- ==================== 第 6 頁：第 4 段 結果＋引導批改與升級範例 ==================== -->
@@ -1188,7 +1224,8 @@
           </div>
 
           <div class="action-bar">
-            <button type="button" class="btn-primary" id="btn-grade" onclick="runGradeAndSave()">🔍 請秉辰師批改我的故事＋給升級範例</button>
+            <button type="button" class="btn-para-grade" id="btn-grade-p4" onclick="runSectionGrade('p4')">🔍 請秉辰師批改第 4 段＋給建議範例</button>
+            <button type="button" class="btn-primary" id="btn-grade" onclick="runGradeAndSave()">🌟 請秉辰師批改整篇故事（4 段總檢核＋完整範例）</button>
             <div class="action-sub-row">
               <button type="button" class="btn-secondary" onclick="openPreviewModal()">✨ 預覽整篇故事</button>
               <button type="button" class="btn-secondary" onclick="manualSaveDraft()">💾 儲存草稿</button>
@@ -1197,6 +1234,7 @@
         </div>
       </div>
 
+      <div class="report-panel" id="report-panel-p4"></div>
       <div class="report-panel" id="report-panel">
         <div class="report-summary" id="report-summary"></div>
         <div class="copy-warn-banner" id="copy-warn-banner"></div>
@@ -1281,6 +1319,7 @@
     let isVerticalPreview = false;
     let saveTimer = null;
     let toastTimer = null;
+    let sectionFeedbackCache = { p1: null, p2: null, p3: null, p4: null };
 
     let draft = GRADER.normalizeDraft({});
 
@@ -1440,6 +1479,7 @@
       currentSeat = seat;
       if (seat > 0) localStorage.setItem("unexpected_last_seat", String(seat));
       applySupportVisibility(seat);
+      resetAllReportPanels();
 
       if (!seat) {
         document.getElementById("save-meta").textContent = "尚未選座號";
@@ -1459,6 +1499,7 @@
         draft = GRADER.normalizeDraft({});
       }
       syncFormFromDraft();
+      loadSectionFeedbackLocal(seat);
       document.getElementById("save-meta").textContent = loadedLocal ? `已載入 ${seat} 號` : `${seat} 號就緒`;
 
       try {
@@ -2008,6 +2049,164 @@
       return window.marked ? window.marked.parse(safe) : safe.replace(/\n/g, "<br>");
     }
 
+    function splitFeedbackAndUpgrade(fbText) {
+      const rawFb = String(fbText || "");
+      const parts = rawFb.split("===UPGRADE_EXAMPLE===");
+      return {
+        mainFb: parts[0] ? parts[0].trim() : rawFb,
+        upgradeFb: parts.length > 1 ? parts.slice(1).join("\n").trim() : ""
+      };
+    }
+
+    function buildChecksHtml(checks) {
+      return (checks || []).map((c) => `
+        <div class="check-item ${c.passed ? "ok" : "miss"}">
+          <div style="font-weight:900;">${c.passed ? "✅" : "✏️"} ${escapeHtml(c.label)}</div>
+          <div>${escapeHtml(c.tip)}</div>
+        </div>
+      `).join("");
+    }
+
+    function buildUpgradeDetailsHtml(upgradeFb, summaryTitle) {
+      if (!upgradeFb) return "";
+      return `
+        <details class="upgrade-example-box">
+          <summary><span>${escapeHtml(summaryTitle)}</span><span>點我展開 ▾</span></summary>
+          <div class="upgrade-example-body">${renderMarkdownSafe(upgradeFb)}</div>
+        </details>
+      `;
+    }
+
+    function resetAllReportPanels() {
+      sectionFeedbackCache = { p1: null, p2: null, p3: null, p4: null };
+      const fullPanel = document.getElementById("report-panel");
+      if (fullPanel) {
+        fullPanel.classList.remove("show");
+        document.getElementById("report-summary").textContent = "";
+        const copyBanner = document.getElementById("copy-warn-banner");
+        copyBanner.textContent = "";
+        copyBanner.classList.remove("show");
+        document.getElementById("checks-list").innerHTML = "";
+        document.getElementById("ai-feedback-box").innerHTML = "";
+        const upWrap = document.getElementById("upgrade-example-wrap");
+        upWrap.style.display = "none";
+        upWrap.innerHTML = "";
+      }
+      ["p1", "p2", "p3", "p4"].forEach((k) => {
+        const p = document.getElementById(`report-panel-${k}`);
+        if (p) {
+          p.classList.remove("show");
+          p.innerHTML = "";
+        }
+      });
+    }
+
+    function saveSectionFeedbackLocal(seat, sectionKey, secRep, fbText) {
+      if (!seat) return;
+      sectionFeedbackCache[sectionKey] = { report: secRep, fbText };
+      try {
+        localStorage.setItem(`${CFG.STORAGE_PREFIX}${seat}_secfb`, JSON.stringify(sectionFeedbackCache));
+      } catch {}
+    }
+
+    function loadSectionFeedbackLocal(seat) {
+      if (!seat) return;
+      try {
+        const raw = localStorage.getItem(`${CFG.STORAGE_PREFIX}${seat}_secfb`);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        ["p1", "p2", "p3", "p4"].forEach((k) => {
+          if (parsed && parsed[k] && parsed[k].report && parsed[k].fbText) {
+            sectionFeedbackCache[k] = parsed[k];
+            renderSectionReportPanel(k, parsed[k].report, parsed[k].fbText);
+          }
+        });
+      } catch {}
+    }
+
+    function closeSectionReportPanel(sectionKey) {
+      const panel = document.getElementById(`report-panel-${sectionKey}`);
+      if (panel) panel.classList.remove("show");
+    }
+
+    function renderSectionReportPanel(sectionKey, secRep, fbText) {
+      const panel = document.getElementById(`report-panel-${sectionKey}`);
+      if (!panel) return;
+      const { mainFb, upgradeFb } = splitFeedbackAndUpgrade(fbText);
+      const copyHtml = secRep.copyWarnings && secRep.copyWarnings.length > 0
+        ? `<div class="copy-warn-banner show">✍️ 提醒：${escapeHtml(secRep.copyWarnings.join("、"))} 和參考寫法幾乎一樣喔！試著換成自己的動作、形容詞或對話，作品會更像你的原創故事！</div>`
+        : "";
+      const upgradeHtml = buildUpgradeDetailsHtml(
+        upgradeFb,
+        `✨ 看秉辰師順著你的想法寫的「${secRep.title}」示範（點我展開參考）`
+      );
+      panel.innerHTML = `
+        <div class="para-report-head">
+          <div class="report-summary">${escapeHtml(secRep.summary)}</div>
+          <button type="button" class="zoom-btn" onclick="closeSectionReportPanel('${sectionKey}')">✕ 收合</button>
+        </div>
+        ${copyHtml}
+        <div class="checks-list">${buildChecksHtml(secRep.checks)}</div>
+        <div class="ai-feedback-box">${renderMarkdownSafe(mainFb)}</div>
+        ${upgradeHtml}
+      `;
+      panel.classList.add("show");
+    }
+
+    async function runSectionGrade(sectionKey) {
+      if (!currentSeat) {
+        alert("請先在上方選擇你的座號（1～29 號），再請秉辰師批改喔！");
+        return;
+      }
+      const labelMap = { p1: "第 1 段", p2: "第 2 段", p3: "第 3 段", p4: "第 4 段" };
+      const textVal = sectionKey === "p2"
+        ? [draft.p2_rabbit, draft.p2_monkey, draft.p2_frog, draft.p2_orig].map((s) => String(s || "").trim()).filter(Boolean).join("")
+        : String(draft[sectionKey] || "").trim();
+      if (!textVal) {
+        alert(`${labelMap[sectionKey] || "這一段"}還沒輸入內容喔！先寫幾句再請秉辰師批改吧！`);
+        return;
+      }
+
+      const btn = document.getElementById(`btn-grade-${sectionKey}`);
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = `⏳ 秉辰師正在讀你的${labelMap[sectionKey]}、發想範例中...`;
+
+      saveLocalDraft();
+      const isSup = SUP.getMode();
+      const secRep = GRADER.gradeSection(draft, sectionKey, { isSupport: isSup });
+      let fbText = GRADER.buildOfflineSectionFeedbackMarkdown(draft, sectionKey, secRep, "💡（已完成本機段落檢核）");
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": CFG.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({
+            action: "grade_section",
+            section: sectionKey,
+            seat: currentSeat,
+            is_support: isSup,
+            draft,
+            assembled_text: GRADER.assembleFullStory(draft, true),
+            section_report: secRep
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.section_feedback) fbText = data.section_feedback;
+          const pill = document.getElementById("cloud-status");
+          pill.textContent = "🟢 雲端同步";
+          pill.classList.remove("local");
+        }
+      } catch {}
+
+      saveSectionFeedbackLocal(currentSeat, sectionKey, secRep, fbText);
+      renderSectionReportPanel(sectionKey, secRep, fbText);
+      document.getElementById(`report-panel-${sectionKey}`).scrollIntoView({ behavior: "smooth", block: "nearest" });
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
+
     function showReportPanel(rep, fbText) {
       const panel = document.getElementById("report-panel");
       panel.classList.add("show");
@@ -2022,29 +2221,18 @@
         copyBanner.classList.remove("show");
       }
 
-      document.getElementById("checks-list").innerHTML = rep.checks.map((c) => `
-        <div class="check-item ${c.passed ? "ok" : "miss"}">
-          <div style="font-weight:900;">${c.passed ? "✅" : "✏️"} ${escapeHtml(c.label)}</div>
-          <div>${escapeHtml(c.tip)}</div>
-        </div>
-      `).join("");
+      document.getElementById("checks-list").innerHTML = buildChecksHtml(rep.checks);
 
-      const rawFb = String(fbText || "");
-      const parts = rawFb.split("===UPGRADE_EXAMPLE===");
-      const mainFb = parts[0] ? parts[0].trim() : rawFb;
-      const upgradeFb = parts.length > 1 ? parts.slice(1).join("\n").trim() : "";
-
+      const { mainFb, upgradeFb } = splitFeedbackAndUpgrade(fbText);
       document.getElementById("ai-feedback-box").innerHTML = renderMarkdownSafe(mainFb);
 
       const upWrap = document.getElementById("upgrade-example-wrap");
       if (upgradeFb) {
         upWrap.style.display = "block";
-        upWrap.innerHTML = `
-          <details class="upgrade-example-box">
-            <summary><span>✨ 看秉辰師順著你的故事發想的升級示範文章（點我展開參考）</span><span>點我展開 ▾</span></summary>
-            <div class="upgrade-example-body">${renderMarkdownSafe(upgradeFb)}</div>
-          </details>
-        `;
+        upWrap.innerHTML = buildUpgradeDetailsHtml(
+          upgradeFb,
+          "✨ 看秉辰師順著你的故事發想的升級示範文章（點我展開參考）"
+        );
       } else {
         upWrap.style.display = "none";
         upWrap.innerHTML = "";

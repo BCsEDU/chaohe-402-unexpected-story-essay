@@ -951,22 +951,79 @@
     .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: #f1f5f9; border-radius: 10px; margin-bottom: 10px; }
     .zoom-btn { min-height: 40px; padding: 6px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
     .zoom-btn.primary { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-    .story-full-preview { flex: 1; min-height: 240px; overflow: auto; background: #fffdf9; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 20px 24px; font-size: 20px; line-height: 1.9; white-space: pre-wrap; }
-    .story-full-preview.vertical { writing-mode: vertical-rl; text-orientation: upright; max-height: 62vh; overflow-x: auto; overflow-y: hidden; line-height: 2.1; }
+    .story-full-preview {
+      min-height: 100%;
+      width: 100%;
+      padding: 20px 26px;
+      font-family: "BiauKai", "DFKai-SB", "Kaiti TC", "PingFang TC", "Noto Serif TC", serif;
+      font-size: 24px;
+      line-height: 1.95;
+      letter-spacing: 0.04em;
+      white-space: pre-wrap;
+      color: #0f172a;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+    }
+    .story-full-preview.vertical {
+      writing-mode: vertical-rl;
+      -webkit-writing-mode: vertical-rl;
+      text-orientation: mixed;
+      width: max-content;
+      min-width: 100%;
+      height: 100%;
+      padding: 24px 30px;
+      line-height: 2.35;
+      letter-spacing: 0.08em;
+      background-image: repeating-linear-gradient(
+        to left,
+        transparent 0,
+        transparent calc(2.35em - 1px),
+        rgba(148, 163, 184, 0.22) calc(2.35em - 1px),
+        rgba(148, 163, 184, 0.22) 2.35em
+      );
+      background-origin: content-box;
+    }
+    #preview-modal { padding: 10px; }
+    #preview-modal .modal-card {
+      width: min(96vw, 1180px);
+      max-width: none;
+      height: 92vh;
+      max-height: 94vh;
+      padding: 14px 16px;
+    }
+    .preview-stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #fffdf8;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      position: relative;
+    }
+    .preview-stage.vertical-stage {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
 
     @media (max-width: 680px) {
       .app-shell { padding: 12px 10px 18px; border-radius: 16px; }
       .pager-nav { grid-template-columns: repeat(3, 1fr); }
       .action-sub-row { grid-template-columns: 1fr; }
       .meta-pill { display: none; }
+      #preview-modal { padding: 6px; }
+      #preview-modal .modal-card { width: 98vw; height: 94vh; padding: 10px 12px; }
     }
     @media print {
       body { background: #fff; padding: 0; }
       .app-header, .seat-lock-banner, .pager-nav, .wizard-page, .page-footer, #img-modal, #sheet-backdrop, #seat-modal { display: none !important; }
       #preview-modal { position: static; display: block !important; background: none; padding: 0; }
-      #preview-modal .modal-card { box-shadow: none; max-height: none; border: none; padding: 0; }
+      #preview-modal .modal-card { box-shadow: none; width: auto; height: auto; max-height: none; border: none; padding: 0; }
       .preview-toolbar, .modal-head button { display: none !important; }
-      .story-full-preview { border: none; background: #fff; font-size: 16pt; }
+      .preview-stage { overflow: visible; border: none; height: auto; background: #fff; }
+      .story-full-preview { border: none; background: #fff; background-image: none; font-size: 16pt; }
     }
   </style>
 </head>
@@ -1361,12 +1418,14 @@
       <div class="preview-toolbar">
         <button type="button" class="zoom-btn" onclick="adjustPreviewFont(-2)">A- 縮小</button>
         <button type="button" class="zoom-btn" onclick="adjustPreviewFont(2)">A+ 放大</button>
-        <button type="button" class="zoom-btn" id="btn-vertical-toggle" onclick="toggleVerticalPreview()">📜 切換直書模式</button>
+        <button type="button" class="zoom-btn" id="btn-vertical-toggle" onclick="toggleVerticalPreview()">📄 切換橫書模式</button>
         <button type="button" class="zoom-btn primary" onclick="copyAssembledStory()">📋 複製全文</button>
         <button type="button" class="zoom-btn primary" onclick="window.print()">🖨️ 列印作品</button>
         <span id="preview-char-count" style="margin-left:auto;font-size:0.86rem;font-weight:800;color:#334155;"></span>
       </div>
-      <div class="story-full-preview" id="story-full-preview"></div>
+      <div class="preview-stage vertical-stage" id="preview-stage">
+        <div class="story-full-preview vertical" id="story-full-preview"></div>
+      </div>
     </div>
   </div>
 
@@ -1397,8 +1456,8 @@
     let currentSeat = 0;
     let currentJizoBranch = "twist";
     let p1QuizAnswered = false;
-    let previewFontSize = 20;
-    let isVerticalPreview = false;
+    let previewFontSize = 24;
+    let isVerticalPreview = true;
     let saveTimer = null;
     let cloudSaveTimer = null;
     let cloudSaveInFlight = false;
@@ -2591,6 +2650,25 @@
     function closeImgLightbox() {
       document.getElementById("img-modal").classList.remove("open");
     }
+    function applyPreviewOrientation() {
+      const stage = document.getElementById("preview-stage");
+      const box = document.getElementById("story-full-preview");
+      const btn = document.getElementById("btn-vertical-toggle");
+      if (stage) stage.classList.toggle("vertical-stage", isVerticalPreview);
+      if (box) box.classList.toggle("vertical", isVerticalPreview);
+      if (btn) btn.textContent = isVerticalPreview ? "📄 切換橫書模式" : "📜 切換直書模式";
+      if (stage) {
+        requestAnimationFrame(() => {
+          if (isVerticalPreview) {
+            stage.scrollLeft = stage.scrollWidth;
+            stage.scrollTop = 0;
+          } else {
+            stage.scrollLeft = 0;
+            stage.scrollTop = 0;
+          }
+        });
+      }
+    }
     function openPreviewModal() {
       const full = GRADER.assembleFullStory(draft, true);
       const chars = GRADER.assembleFullStory(draft, false).replace(/\s+/g, "").length;
@@ -2599,18 +2677,18 @@
       box.style.fontSize = `${previewFontSize}px`;
       document.getElementById("preview-char-count").textContent = `正文共 ${chars} 字`;
       document.getElementById("preview-modal").classList.add("open");
+      applyPreviewOrientation();
     }
     function closePreviewModal() {
       document.getElementById("preview-modal").classList.remove("open");
     }
     function adjustPreviewFont(delta) {
-      previewFontSize = Math.max(14, Math.min(32, previewFontSize + delta));
+      previewFontSize = Math.max(16, Math.min(36, previewFontSize + delta));
       document.getElementById("story-full-preview").style.fontSize = `${previewFontSize}px`;
     }
     function toggleVerticalPreview() {
       isVerticalPreview = !isVerticalPreview;
-      document.getElementById("story-full-preview").classList.toggle("vertical", isVerticalPreview);
-      document.getElementById("btn-vertical-toggle").textContent = isVerticalPreview ? "📄 切換橫書模式" : "📜 切換直書模式";
+      applyPreviewOrientation();
     }
     async function copyAssembledStory() {
       const full = GRADER.assembleFullStory(draft, true);

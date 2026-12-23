@@ -6,7 +6,7 @@ window.UnexpectedStoryGrader = (function () {
     "力氣", "大力", "用力", "使勁", "長鼻", "鼻子", "吸", "噴", "灑", "水柱", "澆", "甩", "揮", "怒吼", "吼",
     "踩", "踏", "跺腳", "推", "頂", "搬", "抬", "扛", "擋", "保護", "遮", "撐", "橋", "背上", "載", "拉", "勾", "捲", "撞"
   ];
-  const VIVID_DIALOGUE_VERBS = /(喊|叫|嚷|笑著|微笑|開心的|得意|嘟|搖頭|搖搖頭|撇|嘀咕|問道|笑著問|大聲問|發抖地問|嘆|拍手|歡呼|怒吼|大叫|哀求|保證|抓著|縮回|跳上|倒掛|揮手|擺手)/;
+  const VIVID_DIALOGUE_VERBS = /(喊|叫|嚷|笑著|微笑|開心的|得意|嘟|搖頭|搖搖頭|撇|嘀咕|問道|笑著問|大聲問|發抖的問|發抖地問|嘆|拍手|歡呼|怒吼|大叫|哀求|保證|抓著|縮回|跳上|倒掛|揮手|擺手)/;
 
   function cleanStr(s) {
     return String(s || "").trim();
@@ -390,7 +390,7 @@ window.UnexpectedStoryGrader = (function () {
     lines.push("");
     lines.push("**🔍 錯別字與標點小偵探**：");
     if (missed.length === 0) {
-      lines.push("- 八項寫作結構與標點符號全都過關囉！點開「預覽整篇故事」大聲唸一遍，檢查有沒有「牠／他」「的／得／地」「再／在」錯別字。");
+      lines.push("- 八項寫作結構與標點符號全都過關囉！點開「預覽整篇故事」大聲唸一遍，檢查有沒有「牠／他」「的／得」（副詞用「的」）「再／在」錯別字。");
     } else {
       missed.slice(0, 5).forEach((m) => {
         lines.push(`- **${m.label}**：${m.tip}`);
@@ -745,7 +745,7 @@ window.UnexpectedStoryGrader = (function () {
     lines.push("");
     lines.push("**🔍 錯別字、標點與內容小偵探**：");
     if (missed.length === 0) {
-      lines.push("- 這一段結構與全形標點都過關囉！檢查一下有沒有「牠／他」「的／得／地」「再／在」錯別字就更完美！");
+      lines.push("- 這一段結構與全形標點都過關囉！檢查一下有沒有「牠／他」「的／得」（副詞用「的」）「再／在」錯別字就更完美！");
     } else {
       missed.forEach((m) => lines.push(`- **${m.label}**：${m.tip}`));
     }

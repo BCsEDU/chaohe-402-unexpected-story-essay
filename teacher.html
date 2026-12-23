@@ -184,6 +184,12 @@
     .modal-card { background: #fff; width: 100%; max-width: 920px; max-height: 90vh; overflow-y: auto; border-radius: 16px; padding: 22px 24px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
     .detail-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; font-size: 0.95rem; line-height: 1.75; white-space: pre-wrap; margin-bottom: 12px; }
+    .detail-box .proper-name {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 1px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
   </style>
 </head>
 <body>
@@ -569,9 +575,20 @@
         ? (window.marked ? window.marked.parse(escapeHtml(s.feedback_text)) : escapeHtml(s.feedback_text))
         : checksHtml;
 
+      const grader = window.UnexpectedStoryGrader;
+      let properNames = [];
+      let storyHtml = escapeHtml("（尚未寫作）");
+      if (s.assembled_text && grader && typeof grader.formatStoryHtmlWithProperNames === "function") {
+        const draftForNames = s.draft || { title: s.title || "", p1: s.assembled_text };
+        properNames = grader.extractProperNames(draftForNames);
+        storyHtml = grader.formatStoryHtmlWithProperNames(s.assembled_text, draftForNames);
+      } else if (s.assembled_text) {
+        storyHtml = escapeHtml(s.assembled_text);
+      }
+
       document.getElementById("detail-body").innerHTML = `
-        <div style="font-weight:900;color:#0f766e;margin-bottom:6px;">整篇故事內容：</div>
-        <div class="detail-box">${escapeHtml(s.assembled_text || "（尚未寫作）")}</div>
+        <div style="font-weight:900;color:#0f766e;margin-bottom:6px;">整篇故事內容：${properNames.length > 0 ? `（已標專名號：${escapeHtml(properNames.join("、"))}）` : ""}</div>
+        <div class="detail-box">${storyHtml}</div>
         <div style="font-weight:900;color:#4338ca;margin-bottom:6px;">8 項檢核與批改回饋：</div>
         <div class="detail-box">${fbHtml}</div>
       `;

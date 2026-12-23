@@ -984,6 +984,18 @@
       );
       background-origin: content-box;
     }
+    .story-full-preview .proper-name {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 1px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .story-full-preview.vertical .proper-name {
+      border-bottom: none;
+      padding-bottom: 0;
+      border-left: 2px solid #0f172a;
+      padding-left: 2px;
+    }
     #preview-modal { padding: 10px; }
     #preview-modal .modal-card {
       width: min(96vw, 1180px);
@@ -1024,6 +1036,8 @@
       .preview-toolbar, .modal-head button { display: none !important; }
       .preview-stage { overflow: visible; border: none; height: auto; background: #fff; }
       .story-full-preview { border: none; background: #fff; background-image: none; font-size: 16pt; }
+      .story-full-preview .proper-name { border-bottom-color: #000; }
+      .story-full-preview.vertical .proper-name { border-left-color: #000; }
     }
   </style>
 </head>
@@ -2673,9 +2687,12 @@
       const full = GRADER.assembleFullStory(draft, true);
       const chars = GRADER.assembleFullStory(draft, false).replace(/\s+/g, "").length;
       const box = document.getElementById("story-full-preview");
-      box.textContent = full;
+      const properNames = GRADER.extractProperNames(draft);
+      box.innerHTML = GRADER.formatStoryHtmlWithProperNames(full, draft);
       box.style.fontSize = `${previewFontSize}px`;
-      document.getElementById("preview-char-count").textContent = `正文共 ${chars} 字`;
+      document.getElementById("preview-char-count").textContent = properNames.length > 0
+        ? `正文共 ${chars} 字｜已標專名號：${properNames.join("、")}`
+        : `正文共 ${chars} 字`;
       document.getElementById("preview-modal").classList.add("open");
       applyPreviewOrientation();
     }

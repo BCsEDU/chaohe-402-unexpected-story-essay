@@ -762,10 +762,137 @@ window.UnexpectedStoryGrader = (function () {
     return lines.join("\n");
   }
 
+  function escapeHtmlBasic(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeRegExp(str) {
+    return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  const PROPER_NAME_STOPLIST = new Set([
+    "小象", "大象", "象寶寶", "兔子", "小兔", "小兔子", "猴子", "小猴", "小猴子",
+    "青蛙", "小蛙", "小青蛙", "老虎", "大老虎", "動物", "小動物",
+    "先生", "小姐", "太太", "媽媽", "爸爸", "哥哥", "姊姊", "弟弟", "妹妹",
+    "阿姨", "阿公", "阿嬤", "阿伯", "寶寶", "朋友", "好朋友", "新朋友",
+    "小朋友", "夥伴", "小夥伴", "小伙伴", "小傢伙", "大家", "自己", "別人",
+    "大英雄", "英雄", "救星", "大靠山", "消防員", "守護者", "壞蛋", "神救援", "神救火",
+    "小船", "黑象", "兔子洞", "洞口", "洞裡", "洞前", "樹上", "樹枝", "荷葉",
+    "池塘", "河邊", "小河", "小溪", "小路", "小山", "小樹", "小花", "小草",
+    "森林", "深山", "草原", "草地", "身體", "身軀", "鼻子", "耳朵", "尾巴", "肚子",
+    "力氣", "體型", "體重", "心情", "心裡", "小心", "小聲", "小時", "小時候",
+    "聲音", "名字", "故事", "危機", "危險", "優點", "缺點", "辦法",
+    "剛剛", "平常", "每天", "總是", "今天", "這天", "終於", "突然", "原來", "原本",
+    "後來", "結果", "見狀", "聽了", "聽完", "看來", "說道", "道歉", "點頭", "搖頭",
+    "擺手", "揮手", "微笑", "大笑", "難過", "傷心", "開心", "高興", "孤單", "孤獨",
+    "害怕", "驚慌", "緊張", "生氣", "委屈", "失落", "羨慕", "勇敢", "靈活", "笨重",
+    "龐大", "高大", "拒絕", "離開", "回家", "逃跑", "嚇跑", "嚇走", "改觀", "鼓起",
+    "連連", "安撫"
+  ]);
+  const BAD_NAME_CHARS = /[的得地了著過不沒是在有們說問喊叫嚷跟和把被讓給去來到進出上下裡外前後很好太都也又再還只就才卻但而與之為從向對或且極超真更最聽看走跑跳笑哭怕急驚嚇躲縮爬游踩壓斷沉破救幫推拉搬抬扛擋遮撐甩揮拍抓搖擺點垂低睜瞪皺張開關坐站躺睡醒吃喝玩買送請逃藏追打咬吼衝做牠他她它我你這那哪誰怎什]/;
+  const NON_NAME_REDUPE_CHARS = /^[搖擺點看聽想走跑跳笑哭拍抓甩慢輕重快大小高長圓胖紅白綠藍急慌匆偷靜默呆傻孤單緊穩狠生連哈嘻嗚哇呼撲通咚碰吱呱唧啦呀喔啊嗎呢吧紛漸常往剛稍愈越]$/;
+
+  function isValidProperName(cand) {
+    if (!/^[\u4e00-\u9fff]{2,3}$/.test(cand)) return false;
+    if (PROPER_NAME_STOPLIST.has(cand)) return false;
+    if (BAD_NAME_CHARS.test(cand)) return false;
+    if (cand.length === 2 && cand[0] === cand[1] && NON_NAME_REDUPE_CHARS.test(cand[0])) return false;
+    return true;
+  }
+
+  function extractProperNames(rawDraft) {
+    const d = normalizeDraft(rawDraft);
+    const searchText = [d.title, d.p1, d.p2, d.p3, d.p4].filter(Boolean).join("\n");
+    if (!searchText) return [];
+
+    const found = [];
+    const seen = new Set();
+    const addName = (raw) => {
+      const cand = cleanStr(raw);
+      if (!isValidProperName(cand) || seen.has(cand)) return;
+      seen.add(cand);
+      found.push(cand);
+    };
+
+    const countOccurrences = (needle) => {
+      if (!needle) return 0;
+      let count = 0;
+      let pos = 0;
+      while ((pos = searchText.indexOf(needle, pos)) !== -1) {
+        count++;
+        pos += needle.length;
+      }
+      return count;
+    };
+
+    // 規則 A1：明確命名動詞
+    const reA1 = /(?:名字叫(?:做)?|名叫|叫做)([\u4e00-\u9fff]{2,3})(?=[的，。！？、\s「」]|$)/g;
+    for (const m of searchText.matchAll(reA1)) addName(m[1]);
+
+    // 規則 A2：語境「叫」（避免誤抓尖叫、大叫、吼叫及已被 A1 處理的「叫做」）
+    const reA2 = /(?:隻|牠|他|她|它|大家|都|就|便|也)叫(?!做)([\u4e00-\u9fff]{2,3})(?=[的，。！？、\s「」]|$)/g;
+    for (const m of searchText.matchAll(reA2)) addName(m[1]);
+
+    // 規則 B1：動物名 + 「小／阿」兩字暱稱
+    const reB1 = /(?:小象|大象|小兔子|兔子|小兔|小猴子|猴子|小猴|小青蛙|青蛙|小蛙|大老虎|老虎)((?:小|阿)[\u4e00-\u9fff])(?=[，。！？、\s「」牠他她它是有在也又就都說問喊叫嚷笑聽看走跑的]|$)/g;
+    for (const m of searchText.matchAll(reB1)) addName(m[1]);
+
+    // 規則 B2：動物名 + 疊字名 AA
+    const reB2 = /(?:小象|大象|小兔子|兔子|小兔|小猴子|猴子|小猴|小青蛙|青蛙|小蛙|大老虎|老虎)(([\u4e00-\u9fff])\2)(?![頭手眼步聲跳笑走跑看])/g;
+    for (const m of searchText.matchAll(reB2)) addName(m[1]);
+
+    // 規則 B3：動物名 + 一般 2～3 字同位語專名（需前面有引入動詞或全篇出現 ≥ 2 次）
+    const reB3 = /(?:(遇到了|遇見了|去找|找到|遇見|遇到|住著一隻|有一隻))?(?:小象|大象|小兔子|兔子|小兔|小猴子|猴子|小猴|小青蛙|青蛙|小蛙|大老虎|老虎)([\u4e00-\u9fff]{2,3})(?=[，。！？、\s「」]|$)/g;
+    for (const m of searchText.matchAll(reB3)) {
+      const hasIntro = Boolean(m[1]);
+      const cand = m[2];
+      if (!isValidProperName(cand)) continue;
+      if (hasIntro || countOccurrences(cand) >= 2) addName(cand);
+    }
+
+    // 規則 C：標題前綴延伸（例如標題《小利亞》、正文「利亞」）
+    const titleStr = cleanStr(d.title);
+    if (titleStr) {
+      const snapshot = found.slice();
+      for (const name of snapshot) {
+        if (name.length === 2 && name[0] !== "小" && name[0] !== "阿") {
+          for (const prefix of ["小", "阿"]) {
+            const extended = prefix + name;
+            if (titleStr.includes(extended)) addName(extended);
+          }
+        }
+      }
+    }
+
+    // 依長度降冪排序，確保長詞優先配對且不嵌套；同長度依文中首次出現順序
+    return found
+      .map((name, idx) => ({ name, idx, pos: searchText.indexOf(name) }))
+      .sort((a, b) => b.name.length - a.name.length || a.pos - b.pos || a.idx - b.idx)
+      .map((item) => item.name);
+  }
+
+  function formatStoryHtmlWithProperNames(fullText, rawDraft) {
+    const escaped = escapeHtmlBasic(fullText);
+    const sourceDraft = rawDraft && typeof rawDraft === "object"
+      ? rawDraft
+      : { title: "", p1: String(fullText || "") };
+    const names = extractProperNames(sourceDraft);
+    if (names.length === 0) return escaped;
+    const re = new RegExp(names.map(escapeRegExp).join("|"), "g");
+    return escaped.replace(re, '<span class="proper-name">$&</span>');
+  }
+
   return {
     normalizeDraft,
     assembleParagraphs,
     assembleFullStory,
+    extractProperNames,
+    formatStoryHtmlWithProperNames,
     hasSelectedPowerApplied,
     grade,
     buildOfflineFeedbackMarkdown,
